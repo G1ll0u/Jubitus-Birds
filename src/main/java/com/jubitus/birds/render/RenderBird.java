@@ -4,11 +4,12 @@ import com.jubitus.birds.client.ClientBird;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderLiving;
+import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.util.ResourceLocation;
 
 
-public class RenderBird extends RenderLiving<ClientBird> {
+public class RenderBird extends RenderLivingBase<ClientBird> {
 
     public RenderBird(RenderManager renderManager) {
         super(renderManager, createModel(), 0.0F);
@@ -21,6 +22,23 @@ public class RenderBird extends RenderLiving<ClientBird> {
     @Override
     protected ResourceLocation getEntityTexture(ClientBird entity) {
         return entity != null ? entity.texture : null;
+    }
+
+    @Override
+    protected void preRenderCallback(ClientBird entity, float partialTickTime) {
+        double scale = entity.getScale();
+        GlStateManager.scale(scale, scale, scale);
+    }
+
+    @Override
+    protected void applyRotations(ClientBird entity, float ageInTicks, float rotationYaw, float partialTicks) {
+        float yaw = entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
+        float pitch = entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
+        float roll = entity.getRoll(partialTicks);
+
+        GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate(pitch, 1.0F, 0.0F, 0.0F);
+        GlStateManager.rotate(roll, 0.0F, 0.0F, 1.0F);
     }
 
     @Override
@@ -40,25 +58,8 @@ public class RenderBird extends RenderLiving<ClientBird> {
     }
 
     @Override
-    protected void applyRotations(ClientBird entity, float ageInTicks, float rotationYaw, float partialTicks) {
-        float yaw = entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
-        float pitch = entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
-        float roll = entity.getRoll(partialTicks);
-
-        GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
-        GlStateManager.rotate(pitch, 1.0F, 0.0F, 0.0F);
-        GlStateManager.rotate(roll, 0.0F, 0.0F, 1.0F);
-    }
-
-    @Override
     protected float handleRotationFloat(ClientBird livingBase, float partialTicks) {
         return 0.0F;
-    }
-
-    @Override
-    protected void preRenderCallback(ClientBird entity, float partialTickTime) {
-        double scale = entity.getScale();
-        GlStateManager.scale(scale, scale, scale);
     }
 
     @Override

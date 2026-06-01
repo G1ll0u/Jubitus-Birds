@@ -11,8 +11,11 @@ import com.jubitus.birds.client.util.BirdSteering;
 import com.jubitus.birds.client.util.FlockingRules;
 import com.jubitus.birds.species.BirdSpecies;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
@@ -26,7 +29,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-public class ClientBird extends EntityLiving {
+public class ClientBird extends EntityLivingBase {
 
     private static final double MAX_CLIMB_PER_TICK = 0.20;
     private static final double COLLISION_BUFFER = 1.0;
@@ -78,9 +81,7 @@ public class ClientBird extends EntityLiving {
     public ClientBird(World world, BirdSpecies species, long birdSeed, Vec3d startPos, Vec3d initialDir, double speed) {
         super(world);
 
-        this.setNoAI(true);
         this.setSilent(true);
-        this.enablePersistence();
 
         this.species = species;
         this.birdSeed = birdSeed;
@@ -111,6 +112,7 @@ public class ClientBird extends EntityLiving {
         this.prevPosX = this.lastTickPosX = this.posX;
         this.prevPosY = this.lastTickPosY = this.posY;
         this.prevPosZ = this.lastTickPosZ = this.posZ;
+        this.setHealth(1.0F);
 
         pickNewMode(world, true);
 
@@ -312,10 +314,6 @@ public class ClientBird extends EntityLiving {
     }
 
     @Override
-    protected void initEntityAI() {
-    }
-
-    @Override
     protected void entityInit() {
         super.entityInit();
     }
@@ -368,10 +366,6 @@ public class ClientBird extends EntityLiving {
         this.setPosition(this.pos.x, this.pos.y, this.pos.z);
     }
 
-    @Override
-    public boolean canDespawn() {
-        return false;
-    }
 
     @Override
     public Iterable<ItemStack> getArmorInventoryList() {
@@ -797,5 +791,30 @@ public class ClientBird extends EntityLiving {
 
     public enum Mode {
         GLIDE, CIRCLE, SOAR, SWOOP
+    }
+
+    @Override
+    protected void applyEntityAttributes() {
+        super.applyEntityAttributes();
+        this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(1.0D);
+    }
+
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
+    @Override
+    public boolean isPotionApplicable(net.minecraft.potion.PotionEffect potioneffectIn) {
+        return false;
+    }
+
+    @Override
+    public void readEntityFromNBT(NBTTagCompound compound) {
+    }
+
+    @Override
+    public void writeEntityToNBT(NBTTagCompound compound) {
     }
 }
