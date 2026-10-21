@@ -5,6 +5,7 @@ import com.jubitus.birds.client.sound.BirdCallLimiter;
 import com.jubitus.birds.client.sound.BirdCallSound;
 import com.jubitus.birds.client.sound.BirdCallType;
 import com.jubitus.birds.client.sound.BirdSoundSystem;
+import net.minecraft.client.audio.ISound;
 import com.jubitus.birds.client.util.BirdEnvironment;
 import com.jubitus.birds.client.util.BirdOrientation;
 import com.jubitus.birds.client.util.BirdSteering;
@@ -721,8 +722,6 @@ public class ClientBird extends EntityLivingBase {
 
         float maxDist = (float) sv.soundMaxDistance();
         float distNow = distanceToPlayer(this.pos);
-        float fadeStart = (float) sv.soundFadeStart();
-        float fadePower = (float) sv.soundFadePower();
 
         if (distNow >= maxDist) {
             scheduleNextCall(world, now, sv, soundMul, false);
@@ -740,7 +739,7 @@ public class ClientBird extends EntityLivingBase {
         ResourceLocation rl = BirdSoundSystem.getCallEvent(species.soundKey, type);
         SoundEvent evt = BirdSoundSystem.getOrCreateEvent(rl);
 
-        BirdCallSound sound = new BirdCallSound(this, world, evt, vol, pit, maxDist, fadeStart, fadePower);
+        ISound sound = BirdCallSound.build(this, world, evt, vol, pit);
         BirdSoundSystem.playCallIfAllowed(getId(), flockId, type, sound);
 
         lastCallWorldTick = now;

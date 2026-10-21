@@ -8,6 +8,7 @@ import net.minecraft.client.audio.SoundHandler;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
+import net.minecraftforge.fml.common.Loader;
 
 import java.lang.reflect.Field;
 import java.util.*;
@@ -19,12 +20,13 @@ public class BirdSoundSystem {
             new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final int DEFAULT_ATTENUATION_DISTANCE = 128;
+    private static final boolean SOUND_PHYSICS_INSTALLED = Loader.isModLoaded("soundphysics");
     /**
      * One species -> two pools (single + flock)
      */
     private static final Map<String, SpeciesPools> SPECIES_SOUNDS = new LinkedHashMap<>();
     /**
-     * Active moving sounds by bird id
+     * Active call sounds by bird id
      */
     private static final Map<Long, ActiveEntry> ACTIVE_BY_BIRD = new ConcurrentHashMap<>();
     private static final int STARTUP_GRACE_TICKS = 5;     // ~0.25s for engine to actually start
@@ -35,7 +37,6 @@ public class BirdSoundSystem {
     private static final Map<Long, Integer> LAST_FLOCK_START_TICK = new ConcurrentHashMap<>();
     private static final Map<String, EnumMap<BirdCallType, Integer>> ATTENUATION_BY_SPECIES =
             new ConcurrentHashMap<>();
-    private static final java.util.Queue<DelayedPlay> DELAYED = new java.util.concurrent.ConcurrentLinkedQueue<>();
     // simple global throttle: limit how many calls can start per tick
     private static int lastTick = -1;
     private static int startedThisTick = 0;
@@ -43,6 +44,10 @@ public class BirdSoundSystem {
     private static IResourcePack installedPack = null;
 
     private BirdSoundSystem() {
+    }
+
+    public static boolean isSoundPhysicsInstalled() {
+        return SOUND_PHYSICS_INSTALLED;
     }
 
     public static SoundEvent getOrCreateEvent(ResourceLocation rl) {
@@ -261,7 +266,7 @@ public class BirdSoundSystem {
      * Attempt to start a call sound for a bird (respects global throttle).
      * Adds a tiny per-flock start spacing so big flocks don’t “machine-gun” together.
      */
-    public static void playCallIfAllowed(long birdId, long flockId, BirdCallType type, BirdCallSound sound) {
+    public static void playCallIfAllowed(long birdId, long flockId, BirdCallType type, ISound sound) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.world == null || mc.getSoundHandler() == null) return;
 
@@ -286,13 +291,13 @@ public class BirdSoundSystem {
         // --- Already tracked? ---
         ActiveEntry entry = ACTIVE_BY_BIRD.get(birdId);
         if (entry != null) {
-            BirdCallSound cur = entry.sound;
+            ISound cur = entry.sound;
 
             // If it's playing, don't start another.
             if (sh.isSoundPlaying(cur)) return;
 
             // If it's NOT playing yet but still within startup grace, also don't start another.
-            if ((tick - entry.startTick) < STARTUP_GRACE_TICKS && !cur.isDonePlaying()) return;
+            if ((tick - entry.startTick) < STARTUP_GRACE_TICKS) return;
 
             // Otherwise it's stale -> stop it and replace
             stopForBird(birdId);
@@ -352,40 +357,17 @@ public class BirdSoundSystem {
                 continue;
             }
 
-            BirdCallSound s = e.sound;
-            boolean playing = sh.isSoundPlaying(s);
+            boolean playing = sh.isSoundPlaying(e.sound);
 
             // Important: allow startup grace before declaring it "not playing"
             if (!playing) {
                 int tick = (mc.world != null) ? (int) mc.world.getTotalWorldTime() : 0;
-                if ((tick - e.startTick) < STARTUP_GRACE_TICKS && !s.isDonePlaying()) {
+                if ((tick - e.startTick) < STARTUP_GRACE_TICKS) {
                     continue; // still starting/loading; don't drop tracking yet
                 }
 
-
-                it.remove();
-                continue;
-            }
-
-            if (s.isDonePlaying()) {
                 it.remove();
             }
-            // ---- Delayed sound plays (used for fake reflections) ----
-            if (mc != null && mc.world != null && sh != null) {
-                int tickNow = (int) mc.world.getTotalWorldTime();
-
-                while (true) {
-                    DelayedPlay dp = DELAYED.peek();
-                    if (dp == null) break;
-                    if (dp.playTick > tickNow) break;
-
-                    DELAYED.poll();
-                    if (dp.sound != null) {
-                        sh.playSound(dp.sound);
-                    }
-                }
-            }
-
         }
 
 
@@ -416,18 +398,11 @@ public class BirdSoundSystem {
         JubitusBirds.LOGGER.info("[JubitusBirds] Reloaded sound system only (no full resource refresh).");
     }
 
-    public static void schedulePlay(ISound sound, int delayTicks) {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || mc.world == null) return;
-        int now = (int) mc.world.getTotalWorldTime();
-        DELAYED.add(new DelayedPlay(sound, now + Math.max(0, delayTicks)));
-    }
-
     private static class ActiveEntry {
-        final BirdCallSound sound;
+        final ISound sound;
         final int startTick;
 
-        ActiveEntry(BirdCallSound sound, int startTick) {
+        ActiveEntry(ISound sound, int startTick) {
             this.sound = sound;
             this.startTick = startTick;
         }
@@ -436,15 +411,5 @@ public class BirdSoundSystem {
     private static class SpeciesPools {
         List<String> single = Collections.emptyList();
         List<String> flock = Collections.emptyList();
-    }
-
-    private static class DelayedPlay {
-        final ISound sound;
-        final int playTick;
-
-        DelayedPlay(ISound sound, int playTick) {
-            this.sound = sound;
-            this.playTick = playTick;
-        }
     }
 }

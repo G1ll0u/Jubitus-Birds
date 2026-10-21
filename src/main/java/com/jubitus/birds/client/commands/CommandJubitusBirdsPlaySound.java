@@ -78,16 +78,11 @@ public class CommandJubitusBirdsPlaySound extends CommandBase implements IClient
         float vol = (float) BirdConfig.masterBirdVolume;
         if (vol > (float) BirdConfig.masterBirdVolumeClamp) vol = (float) BirdConfig.masterBirdVolumeClamp;
 
-        BirdCallSound sound = new BirdCallSound(
-                dummy, mc.world, evt,
-                vol, 1.0f,
-                128.0f, 16.0f, 1.5f
-        );
-
+        net.minecraft.client.audio.ISound sound = BirdCallSound.build(dummy, mc.world, evt, vol, 1.0f);
 
         mc.getSoundHandler().playSound(sound);
 
-        sender.sendMessage(new TextComponentString("§aPlayed MOVING event=" + rl));
+        sender.sendMessage(new TextComponentString("§aPlayed event=" + rl));
     }
 
     @Override

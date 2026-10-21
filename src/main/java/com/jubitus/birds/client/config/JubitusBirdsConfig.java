@@ -31,28 +31,15 @@ public class JubitusBirdsConfig {
         })
         @Config.RangeDouble(min = 0.0, max = 10.0)
         public double masterBirdVolumeClamp = 2.0;
-        @Config.Comment({
-                "How often (in ticks) we raytrace for occlusion.",
-                "Lower = more responsive but more CPU.",
-                "5 ticks = every 0.25s."
-        })
-        @Config.RangeInt(min = 1, max = 40)
-        public int occlusionCheckIntervalTicks = 5;
 
         @Config.Comment({
                 "Volume multiplier when fully occluded (behind walls / underground).",
                 "1.0 = no muffling, 0.0 = silent.",
-                "Typical: 0.10 - 0.35"
+                "Typical: 0.10 - 0.35",
+                "Only used when Sound Physics is NOT installed (Sound Physics does its own occlusion)."
         })
         @Config.RangeDouble(min = 0.0, max = 1.0)
         public double occludedGain = 0.14;
-
-        @Config.Comment({
-                "How quickly occlusion transitions toward the target (0..1).",
-                "Smaller = smoother/slower transitions."
-        })
-        @Config.RangeDouble(min = 0.01, max = 1.0)
-        public double occlusionSmooth = 0.12;
         @Config.Comment({
                 "Step size (blocks) for occlusion thickness sampling along the ray.",
                 "Smaller = more accurate but more CPU. 0.75 is a good default."
@@ -74,41 +61,8 @@ public class JubitusBirdsConfig {
         public double occlusionThicknessMax = 64.0;
 
         @Config.Comment({
-                "Enable fake reflections/reverb when heavily occluded/underground."
-        })
-        public boolean echoEnabled = true;
-
-        @Config.Comment({
-                "Delay (ticks) for fake reflection. 6 ticks = 0.3s."
-        })
-        @Config.RangeInt(min = 1, max = 40)
-        public int echoDelayTicks = 6;
-
-        @Config.Comment({
-                "Echo volume multiplier relative to the main sound (0..1)."
-        })
-        @Config.RangeDouble(min = 0.0, max = 1.0)
-        public double echoVolume = 0.18;
-
-        @Config.Comment({
-                "Echo pitch multiplier (lower pitch feels more muffled)."
-        })
-        @Config.RangeDouble(min = 0.5, max = 1.2)
-        public double echoPitchMul = 0.92;
-
-        @Config.Comment({
-                "Min thickness (blocks) required before echo triggers."
-        })
-        @Config.RangeDouble(min = 0.0, max = 64.0)
-        public double echoMinThickness = 6.0;
-
-        @Config.Comment({
-                "Cooldown (ticks) so echo doesn't spam. 60 = 3 seconds."
-        })
-        @Config.RangeInt(min = 0, max = 20 * 60)
-        public int echoCooldownTicks = 60;
-        @Config.Comment({
-                "If true: when the player's HEAD is underwater, bird sounds get heavily muffled."
+                "If true: when the player's HEAD is underwater, bird sounds get heavily muffled.",
+                "Only used when Sound Physics is NOT installed (Sound Physics does its own underwater handling)."
         })
         public boolean underwaterMuffleEnabled = true;
 
@@ -120,16 +74,24 @@ public class JubitusBirdsConfig {
         public double underwaterGain = 0.06;
 
         @Config.Comment({
-                "How fast underwater muffling fades in/out (0..1). Smaller = smoother."
-        })
-        @Config.RangeDouble(min = 0.01, max = 1.0)
-        public double underwaterSmooth = 0.15;
-
-        @Config.Comment({
                 "Optional pitch multiplier underwater (lower feels more muffled). 1.0 = no change."
         })
         @Config.RangeDouble(min = 0.5, max = 1.2)
         public double underwaterPitchMul = 0.92;
+
+        @Config.Comment({
+                "Distance (blocks) beyond which distant bird calls get a small volume boost,",
+                "so far-away flocks stay faintly present instead of vanishing into pure distance falloff."
+        })
+        @Config.RangeDouble(min = 0.0, max = 512.0)
+        public double farCallBoostStartDistance = 40.0;
+
+        @Config.Comment({
+                "Volume multiplier applied to calls beyond farCallBoostStartDistance.",
+                "1.0 = no boost."
+        })
+        @Config.RangeDouble(min = 1.0, max = 4.0)
+        public double farCallVolumeBoost = 1.4;
 
     }
 
