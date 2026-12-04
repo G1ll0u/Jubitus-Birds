@@ -3,6 +3,7 @@ package com.jubitus.birds.environment;
 import net.minecraft.util.math.MathHelper;
 
 import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.world.World;
 
 public final class BirdEnvironment {
@@ -15,28 +16,15 @@ public final class BirdEnvironment {
     public static double spawnMultiplier(World world, BirdSpecies species, boolean isDay) {
         if (world == null || species == null) return 1.0;
 
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(isDay);
-
-        double mul = 1.0;
-
-        // day/night config multiplier (stored in day/night override blocks)
-        mul *= safeMul(v.spawnMul(), 0.0, 8.0, 1.0);
-
-        // weather multipliers (per-species)
-        if (isStorm(world))
-            mul *= safeMul(species.weather != null ? species.weather.stormSpawnMul : 1.0, 0.0, 8.0, 1.0);
-        else if (isRain(world))
-            mul *= safeMul(species.weather != null ? species.weather.rainSpawnMul : 1.0, 0.0, 8.0, 1.0);
+        SpeciesProfile p = species.profile(isDay);
+        double mul = p.activity.spawn;
+        if (isStorm(world)) mul *= p.weather.stormSpawn;
+        else if (isRain(world)) mul *= p.weather.rainSpawn;
 
         // realism: dawn boost + noon dip
         mul *= timeSpawnCurve(world, isDay);
 
         return MathHelper.clamp(mul, 0.0, 8.0);
-    }
-
-    private static double safeMul(double v, double lo, double hi, double def) {
-        if (Double.isNaN(v) || Double.isInfinite(v)) return def;
-        return MathHelper.clamp(v, lo, hi);
     }
 
     public static boolean isStorm(World world) {
@@ -76,24 +64,13 @@ public final class BirdEnvironment {
     public static double soundMultiplier(World world, BirdSpecies species, boolean isDay) {
         if (world == null || species == null) return 1.0;
 
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(isDay);
-
-        double mul = 1.0;
-
-        // day/night config multiplier
-        mul *= safeMul(v.soundMul(), 0.0, 8.0, 1.0);
-
-        // weather multipliers
-        if (isStorm(world))
-            mul *= safeMul(species.weather != null ? species.weather.stormSoundMul : 1.0, 0.0, 8.0, 1.0);
-        else if (isRain(world))
-            mul *= safeMul(species.weather != null ? species.weather.rainSoundMul : 1.0, 0.0, 8.0, 1.0);
+        SpeciesProfile p = species.profile(isDay);
+        double mul = p.activity.sound;
+        if (isStorm(world)) mul *= p.weather.stormSound;
+        else if (isRain(world)) mul *= p.weather.rainSound;
 
         // realism curve
         mul *= timeSoundCurve(world, isDay);
-
-        // realism: day-only species go quiet at night even if they remain alive
-        if (!isDay && !species.canSpawnAtNight) mul *= 0.05;
 
         return MathHelper.clamp(mul, 0.0, 8.0);
     }

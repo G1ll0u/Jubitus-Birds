@@ -5,6 +5,7 @@ import com.google.gson.*;
 import com.jubitus.birds.spawn.BirdManager;
 import com.jubitus.birds.sound.BirdSoundSystem;
 import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import com.jubitus.birds.species.BirdSpeciesLoader;
 import com.jubitus.birds.species.BirdSpeciesRegistry;
 import net.minecraft.client.Minecraft;
@@ -47,7 +48,7 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
     private final int lastW = -1;
     private final int lastH = -1;
     // Keep last silhouette settings that successfully built a preview
-    private BirdSpecies.SilhouetteSettings lastGoodPreviewSil = new BirdSpecies.SilhouetteSettings();
+    private SpeciesProfile.Silhouette lastGoodPreviewSil = new SpeciesProfile.Silhouette();
     private boolean previewDirty = false;
     private long previewRebuildAtMs = 0L;
     // optional: keep last good json snapshot so preview never “dies”
@@ -60,7 +61,7 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
     private GuiButton btnReloadFromDisk;
     private int previewX, previewY, previewW, previewH;
     private int lastPreviewSilHash = Integer.MIN_VALUE;
-    private BirdSpecies.SilhouetteSettings previewSil = new BirdSpecies.SilhouetteSettings();
+    private SpeciesProfile.Silhouette previewSil = new SpeciesProfile.Silhouette();
 
 
     public GuiSpeciesEditorScreen(GuiScreen parent, BirdSpecies species) {
@@ -77,136 +78,99 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
     private static void initTooltipsOnce() {
         if (!ENTRY_TOOLTIPS.isEmpty()) return;
 
-        putTip("name",
-                "Display name of the species.",
-                "Shown in the species list and editor title.");
+        putTip("formatVersion", "File format version. Do not change.");
+        putTip("name", "Display name of the species.");
+        putTip("enabled", "If false, this species never appears.");
 
-        putTip("enabled",
-                "If false, this species will NOT spawn.");
+        putTip("activity.spawn", "How much this species appears at this time of day.", "0 = never, 1 = normal.");
+        putTip("activity.sound", "How much this species calls at this time of day.", "0 = silent, 1 = normal.");
 
-        putTip("spawnWeight",
-                "Relative chance of being picked when multiple species are allowed.",
-                "Higher = more common, lower = rarer.");
+        putTip("spawning.weight", "Chance of being picked among the species allowed here.", "Higher = more common.");
+        putTip("spawning.maxAround", "Most birds of this species around you at once.", "0 = no limit of its own.");
+        putTip("spawning.cooldown", "Seconds before this species can appear again.");
+        putTip("spawning.singlesMax", "Most lone birds per spawn.");
+        putTip("spawning.flockChance", "Chance that a spawn is a flock instead of lone birds.", "0 = never, 1 = always.");
+        putTip("spawning.flockSize", "Flock size [min, max].");
+        putTip("spawning.bigFlockChance", "Chance that a flock is a big one.");
+        putTip("spawning.bigFlockSize", "Big flock size [min, max].");
+        putTip("spawning.heightRange", "World height where birds may appear [min, max].");
+        putTip("spawning.needsSky", "If true, only appears where the sky is visible.");
 
-        putTip("birdsPerCellMax",
-                "Max number of single birds this species can spawn per cell.",
-                "Higher = more birds overall.");
+        putTip("biomes.names", "Only in these biomes (ids like minecraft:plains, or names).", "Empty = everywhere.");
+        putTip("biomes.excludeNames", "Never in these biomes. Wins over the list above.");
+        putTip("biomes.types", "Biome types (PLAINS, FOREST, OCEAN...): at least one must match.");
+        putTip("biomes.excludeTypes", "Never in biomes of these types.");
+        putTip("biomes.temperatureCategories", "OCEAN, COLD, MEDIUM, WARM. Empty = any.");
+        putTip("biomes.biomeManagerTypes", "DESERT, WARM, COOL, ICY. Empty = any.");
 
-        putTip("flockChancePerCell",
-                "Chance that a spawn cell produces a flock instead of singles.",
-                "0.0 = never, 1.0 = always.");
+        putTip("flight.speed", "Flight speed in blocks per second [min, max].");
+        putTip("flight.turnRate", "How fast the bird can turn, in degrees per second.");
+        putTip("flight.wobble", "Random wandering in its path. Higher = more erratic.");
+        putTip("flight.altitude", "Height above the ground in blocks [min, max].");
+        putTip("flight.preferredAltitude", "Usual cruising height above the ground.");
+        putTip("flight.altitudeResponse", "How quickly it returns to its height. Small = gentle.");
 
-        putTip("flockMin",
-                "Minimum size of a normal flock.");
-        putTip("flockMax",
-                "Maximum size of a normal flock.");
+        putTip("modes.glide.weight", "How often the bird glides in a straight line.");
+        putTip("modes.glide.duration", "Seconds spent gliding [min, max].");
+        putTip("modes.circle.weight", "How often the bird circles.");
+        putTip("modes.circle.duration", "Seconds spent circling [min, max].");
+        putTip("modes.circle.radius", "Circle radius in blocks [min, max].");
+        putTip("modes.soar.weight", "How often the bird climbs in circles on a thermal. 0 = never.");
+        putTip("modes.soar.duration", "Seconds spent soaring [min, max].");
+        putTip("modes.soar.radius", "Soaring circle radius in blocks [min, max].");
+        putTip("modes.soar.climbRate", "Extra climb while soaring, blocks per second.");
+        putTip("modes.soar.speedMul", "Speed while soaring (1 = normal).");
+        putTip("modes.dive.weight", "How often the bird dives then pulls up. 0 = never.");
+        putTip("modes.dive.duration", "Seconds a dive lasts [min, max].");
+        putTip("modes.dive.diveRate", "Dropping speed, blocks per second.");
+        putTip("modes.dive.pullUpRate", "Climbing speed after the dive, blocks per second.");
+        putTip("modes.dive.speedMul", "Speed while diving (1 = normal).");
+        putTip("modes.dive.minAltitude", "Never dives lower than this above the ground.");
 
-        putTip("bigFlockChanceDay",
-                "Chance (day) that a spawned flock becomes a BIG flock.");
-        putTip("bigFlockChanceNight",
-                "Chance (night) that a spawned flock becomes a BIG flock.");
+        putTip("flocking.neighborRadius", "How far a bird looks for flock mates.");
+        putTip("flocking.separationRadius", "Distance it keeps from its neighbours.");
+        putTip("flocking.cohesion", "Pull towards the flock centre.");
+        putTip("flocking.alignment", "Urge to fly the same way as the flock.");
+        putTip("flocking.separation", "Push away from neighbours that are too close.");
+        putTip("flocking.maxForce", "How hard these urges can steer the bird.");
 
-        putTip("bigFlockMin",
-                "Minimum size of a big flock.");
-        putTip("bigFlockMax",
-                "Maximum size of a big flock.");
-
-        putTip("biomeWhitelist",
-                "Only allow spawning in these biomes (if not empty).",
-                "You can use registry ids (minecraft:plains) or biome names.",
-                "Tip: leave empty to allow everywhere (except blacklist).");
-
-        putTip("biomeBlacklist",
-                "Never allow spawning in these biomes.",
-                "Blacklist wins over whitelist.");
-
-        putTip("canSpawnAtDay",
-                "If false, this species will not spawn during the day.");
-        putTip("canSpawnAtNight",
-                "If true, this species can spawn during the night.");
-
-        putTip("minSpeed",
-                "Minimum flight speed (blocks/tick).");
-        putTip("maxSpeed",
-                "Maximum flight speed (blocks/tick).");
-
-        putTip("maxTurnDegPerTick",
-                "How fast the bird can turn per tick (degrees).",
-                "Higher = more agile, lower = smoother/wider turns.");
-
-        putTip("noiseStrength",
-                "How much random wandering is added to flight direction.",
-                "Higher = more chaotic flight.");
-
-        putTip("minAltitudeAboveGround",
-                "Minimum height above ground (blocks).");
-        putTip("maxAltitudeAboveGround",
-                "Maximum height above ground (blocks).");
-        putTip("preferredAboveGround",
-                "Preferred cruising height above ground (blocks).");
-
-        putTip("verticalAdjustStrength",
-                "How strongly the bird corrects toward its target altitude.",
-                "Small values = gentle altitude changes.");
-
-        putTip("glideMinTicks",
-                "Minimum duration of GLIDE mode (ticks).",
-                "20 ticks = 1 second.");
-        putTip("glideMaxTicks",
-                "Maximum duration of GLIDE mode (ticks).");
-
-        putTip("circleMinTicks",
-                "Minimum duration of CIRCLE mode (ticks).");
-        putTip("circleMaxTicks",
-                "Maximum duration of CIRCLE mode (ticks).");
-
-        putTip("circleRadiusMin",
-                "Minimum circle radius (blocks) while circling.");
-        putTip("circleRadiusMax",
-                "Maximum circle radius (blocks) while circling.");
-
-        putTip("patternWeightGlide",
-                "How often the bird chooses GLIDE mode.",
-                "Bigger = more gliding overall.");
-        putTip("patternWeightCircle",
-                "How often the bird chooses CIRCLE mode.",
-                "Bigger = more circling overall.");
-
-        putTip("scale",
-                "Visual size of the bird model/quad.");
-        putTip("flapAmplitude",
-                "How strong the wing wobble is.",
-                "0 = no flap.");
-        putTip("flapSpeed",
-                "How fast the wing wobble animates.");
-        putTip("silhouette.alphaThreshold", "Alpha >= this counts as “solid” for silhouette.");
-        putTip("silhouette.smoothRadius", "Row smoothing radius. Higher = smoother outline, less detail.");
-        putTip("silhouette.densityPow", "Higher = wings get thinner (density affects thickness).");
-        putTip("silhouette.bellPow", "Higher = thicker mid-body, more taper head/tail.");
-        putTip("silhouette.thickGain", "Global thickness multiplier from silhouette.");
-        putTip("silhouette.coreWidthFact", "How narrow the inner core is vs outer (0..1).");
-        putTip("silhouette.coreThickFact", "Core thickness multiplier (0..1).");
-        putTip("silhouette.ringCount", "How many rings the silhouette profile uses (detail vs performance).");
-
-    }
-
-    private static JsonObject deepMerge(JsonObject base, JsonObject override) {
-        if (base == null) base = new JsonObject();
-        if (override == null) return base;
-
-        for (Map.Entry<String, JsonElement> e : override.entrySet()) {
-            String k = e.getKey();
-            JsonElement v = e.getValue();
-
-            if (v != null && v.isJsonObject()) {
-                JsonObject baseChild = (base.has(k) && base.get(k).isJsonObject()) ? base.getAsJsonObject(k) : new JsonObject();
-                JsonObject mergedChild = deepMerge(baseChild, v.getAsJsonObject());
-                base.add(k, mergedChild);
-            } else {
-                base.add(k, v);
-            }
+        putTip("sound.enabled", "If false, this species never calls.");
+        for (String type : new String[]{"single", "flock"}) {
+            String who = type.equals("single") ? "lone bird" : "flock";
+            putTip("sound." + type + ".pitch", "Pitch of " + who + " calls (1 = normal).");
+            putTip("sound." + type + ".volume", "Volume of " + who + " calls (1 = normal).");
+            putTip("sound." + type + ".interval", "Average seconds between two calls of a " + who + ".");
+            putTip("sound." + type + ".randomness", "0 = regular calls, 1 = very irregular.");
+            putTip("sound." + type + ".maxDistance", "Farthest distance (blocks) the call is heard.");
+            putTip("sound." + type + ".pitchVariation", "Random pitch change per call (0.05 = 5 %).");
         }
-        return base;
+        putTip("sound.antiSpam.maxCalls", "Most calls of this species nearby within the cooldown.");
+        putTip("sound.antiSpam.radius", "Blocks counted as nearby.");
+        putTip("sound.antiSpam.cooldown", "Seconds; also the shortest gap between two calls of one bird.");
+
+        putTip("weather.rainSpawn", "How much it appears in rain (1 = as usual).");
+        putTip("weather.stormSpawn", "How much it appears in a thunderstorm.");
+        putTip("weather.rainSound", "How much it calls in rain.");
+        putTip("weather.stormSound", "How much it calls in a thunderstorm.");
+
+        putTip("variation.scale", "Size difference between birds (0.05 = 5 %).");
+        putTip("variation.speed", "Speed difference between birds.");
+        putTip("variation.flapAmplitude", "Wing beat strength difference between birds.");
+        putTip("variation.flapRate", "Wing beat speed difference between birds.");
+        putTip("variation.callPitch", "Voice pitch difference between birds.");
+
+        putTip("render.scale", "Size of the bird.");
+        putTip("render.flapAmplitude", "Wing beat strength. 0 = no flapping.");
+        putTip("render.flapRate", "Wing beats per second.");
+
+        putTip("silhouette.alphaThreshold", "Pixels at least this opaque count as body.");
+        putTip("silhouette.smoothRadius", "Outline smoothing. Higher = smoother, less detail.");
+        putTip("silhouette.densityPow", "Higher = thinner wings.");
+        putTip("silhouette.bellPow", "Higher = fatter middle, thinner head and tail.");
+        putTip("silhouette.thickGain", "Overall body thickness.");
+        putTip("silhouette.coreWidthFact", "Width of the inner core compared to the outline (0 to 1).");
+        putTip("silhouette.coreThickFact", "Thickness of the inner core (0 to 1).");
+        putTip("silhouette.ringCount", "Model detail. Higher = rounder but slower.");
     }
 
     private static void setJsonValue(JsonObject root, String dottedPath, JsonElement value) {
@@ -328,7 +292,7 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
         JsonObject schema = buildDefaultSchemaJson();
 
         // 2) merge actual json into schema (actual values win)
-        JsonObject merged = deepMerge(schema, rootJson);
+        JsonObject merged = BirdSpeciesLoader.mergeInto(schema, rootJson);
 
         // 3) keep merged as the editable base
         rootJson = merged;
@@ -667,8 +631,8 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
         applyEntriesToJson();
 
 // Candidate from GUI
-        BirdSpecies.SilhouetteSettings candidate = readSilhouetteFromRootJson();
-        candidate.clamp();
+        SpeciesProfile.Silhouette candidate = readSilhouetteFromRootJson();
+        candidate.fix();
 
 // Try render with candidate
         boolean ok = com.jubitus.birds.gui.GuiBirdPreviewRenderer.drawSilhouetteTurntable(
@@ -765,89 +729,23 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
         GlStateManager.popMatrix();
     }
 
+    /** Every field with its default, so the editor lists fields the file leaves out. */
     private JsonObject buildDefaultSchemaJson() {
-        JsonObject root = new JsonObject();
-
-        // top-level
-        root.addProperty("name", species.folderName);
-        root.addProperty("enabled", true);
-
-        root.addProperty("spawnWeight", 1.0);
-        root.addProperty("birdsPerCellMax", 8);
-        root.addProperty("flockChancePerCell", 0.45);
-        root.addProperty("flockMin", 3);
-        root.addProperty("flockMax", 10);
-
-        root.addProperty("bigFlockChanceDay", 0.35);
-        root.addProperty("bigFlockChanceNight", 0.10);
-        root.addProperty("bigFlockMin", 15);
-        root.addProperty("bigFlockMax", 40);
-
-        root.add("biomeWhitelist", new JsonArray());
-        root.add("biomeBlacklist", new JsonArray());
-
-        root.addProperty("canSpawnAtDay", true);
-        root.addProperty("canSpawnAtNight", false);
-
-        root.addProperty("minSpeed", 0.35);
-        root.addProperty("maxSpeed", 0.60);
-
-        root.addProperty("maxTurnDegPerTick", 4.0);
-        root.addProperty("noiseStrength", 0.04);
-
-        root.addProperty("minAltitudeAboveGround", 24.0);
-        root.addProperty("maxAltitudeAboveGround", 96.0);
-        root.addProperty("preferredAboveGround", 48.0);
-        root.addProperty("verticalAdjustStrength", 0.004);
-
-        root.addProperty("glideMinTicks", 60);
-        root.addProperty("glideMaxTicks", 140);
-        root.addProperty("circleMinTicks", 80);
-        root.addProperty("circleMaxTicks", 220);
-
-        root.addProperty("circleRadiusMin", 16.0);
-        root.addProperty("circleRadiusMax", 64.0);
-
-        root.addProperty("patternWeightGlide", 0.55);
-        root.addProperty("patternWeightCircle", 0.45);
-
-        root.addProperty("scale", 0.45);
-        root.addProperty("flapAmplitude", 0.08);
-        root.addProperty("flapSpeed", 0.35);
-
-        // day/night blocks (EMPTY but present!)
-        JsonObject day = new JsonObject();
-        day.addProperty("spawnWeight", 1.0);
-        day.addProperty("preferredAboveGround", 48.0);
-// add whichever you want overridable…
-
-        JsonObject night = new JsonObject();
-        night.addProperty("spawnWeight", 1.0);
-        night.addProperty("minSpeed", 0.35);
-        night.addProperty("maxSpeed", 0.60);
-        night.addProperty("preferredAboveGround", 48.0);
-
-        root.add("day", day);
-        root.add("night", night);
-
-
-        // Optional: include nested sound blocks if you want them exposed too
-        // (You have soundSingle/soundFlock in your BirdSpecies class)
-        // root.add("soundSingle", buildDefaultSoundSettings());
-        // root.add("soundFlock", buildDefaultSoundSettings());
-        JsonObject sil = new JsonObject();
-        sil.addProperty("alphaThreshold", 12);
-        sil.addProperty("smoothRadius", 1);
-        sil.addProperty("densityPow", 1.8);
-        sil.addProperty("bellPow", 1.2);
-        sil.addProperty("thickGain", 0.48);
-        sil.addProperty("coreWidthFact", 0.4);
-        sil.addProperty("coreThickFact", 0.8);
-        sil.addProperty("ringCount", 7);
-
-        root.add("silhouette", sil);
-
+        SpeciesProfile defaults = new SpeciesProfile();
+        defaults.name = species.folderName;
+        JsonObject root = new Gson().toJsonTree(defaults).getAsJsonObject();
+        root.add("day", timeBlockSchema());
+        root.add("night", timeBlockSchema());
         return root;
+    }
+
+    private static JsonObject timeBlockSchema() {
+        JsonObject activity = new JsonObject();
+        activity.addProperty("spawn", 1.0);
+        activity.addProperty("sound", 1.0);
+        JsonObject block = new JsonObject();
+        block.add("activity", activity);
+        return block;
     }
 
     private int getPreviewSizePx() {
@@ -885,8 +783,8 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
         net.minecraft.client.gui.Gui.drawRect(x1 - 1, y0, x1, y1, borderARGB);     // right
     }
 
-    private BirdSpecies.SilhouetteSettings readSilhouetteFromRootJson() {
-        BirdSpecies.SilhouetteSettings s = new BirdSpecies.SilhouetteSettings();
+    private SpeciesProfile.Silhouette readSilhouetteFromRootJson() {
+        SpeciesProfile.Silhouette s = new SpeciesProfile.Silhouette();
 
         if (rootJson != null && rootJson.has("silhouette") && rootJson.get("silhouette").isJsonObject()) {
             JsonObject o = rootJson.getAsJsonObject("silhouette");
@@ -901,7 +799,7 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
             if (o.has("ringCount")) s.ringCount = o.get("ringCount").getAsInt();
         }
 
-        s.clamp();
+        s.fix();
         return s;
     }
 

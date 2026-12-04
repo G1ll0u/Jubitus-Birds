@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phases 0–3 done.
+**Status (2026-12-04)**: validated by the user; phases 0–4 done.
 
 ## Goal
 
@@ -109,7 +109,7 @@ Done as planned, plus `environment/` (`BirdTime`, `BirdEnvironment`); `BirdManag
 in `spawn/`; `SpatialHash`, `Flock` in `flight/`. Clamping uses `MathHelper.clamp`, grid cells `Math.floorDiv`;
 `util/BirdMath` only holds `lerp` and `clamp01`. `BirdSpecies`' NaN-safe clamps wait for phase 4.
 
-### Phase 4 — Species format v2 — status: todo
+### Phase 4 — Species format v2 — status: done
 
 - One schema, one name per setting, grouped blocks (`spawning`, `biomes`, `flight`, `modes`, `flocking`, `sound.single/flock`,
   `weather`, `variation`, `render`, `silhouette`, `day`/`night` overrides). Exact names proposed to the user at the phase.
@@ -120,6 +120,11 @@ in `spawn/`; `SpatialHash`, `Flock` in `flight/`. Clamping uses `MathHelper.clam
   bundled species are refreshed on update (proposal: refresh when the player's file still equals the old bundled one).
 - Editor defaults and tooltips follow the new names (no redesign).
 Visible: weather tuning, anti-spam, thermal soaring and dives start working → in-game check of flight feel.
+Done. User choices: names as in `SpeciesProfile`; seconds and blocks/s; untouched copies replaced (B13). Also found:
+the old editor saved its defaults into `day`/`night` (day weight 1.0 and altitude 48, night speed and altitude), which
+overrode 11 bundled species; the migration drops those exact values (user's choice). `canSpawnAtDay/Night` became
+`activity.spawn = 0`; per-species spawn distances were dropped (legacy ring until phase 6); flock size now follows
+day/night too. Bogus biome type `"L"` removed from house_sparrow.
 
 ### Phase 5 — Flight split — status: todo
 

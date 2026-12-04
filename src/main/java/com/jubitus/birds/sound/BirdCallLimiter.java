@@ -1,6 +1,6 @@
 package com.jubitus.birds.sound;
 
-import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -16,14 +16,14 @@ public final class BirdCallLimiter {
     private BirdCallLimiter() {
     }
 
-    public static boolean allowCall(String speciesKey, long nowTick, Vec3d pos, BirdSpecies.SoundSpamSettings s) {
+    public static boolean allowCall(String speciesKey, long nowTick, Vec3d pos, SpeciesProfile.AntiSpam s) {
         if (speciesKey == null) speciesKey = "unknown";
         if (pos == null) return true;
         if (s == null) return true;
 
-        int max = Math.max(0, s.maxCallsPerRadius);
-        double radius = Math.max(0.0, s.callRadiusBlocks);
-        int window = Math.max(1, s.callCooldownTicks);
+        int max = s.maxCalls;
+        double radius = s.radius;
+        int window = Math.max(1, s.cooldownTicks());
 
         if (max <= 0) return false;          // user can set to 0 to mute calls by limiter
         if (radius <= 0.01) return true;     // radius disabled -> no area limiting

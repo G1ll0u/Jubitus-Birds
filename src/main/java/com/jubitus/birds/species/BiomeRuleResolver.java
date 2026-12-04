@@ -5,92 +5,39 @@ import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeManager;
 
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Set;
+import java.util.function.Function;
 
-public class BiomeRuleResolver {
+/** Turns a species' biome names into the sets BirdSpeciesRegistry checks. */
+final class BiomeRuleResolver {
 
-    public static void resolve(BirdSpecies s) {
-        if (s == null || s.biomeRules == null) return;
+    private BiomeRuleResolver() {
+    }
 
-        BirdSpecies.BiomeRules r = s.biomeRules;
+    static void resolve(BirdSpecies s) {
+        SpeciesProfile.Biomes b = s.base().biomes;
 
-        r.resolvedTempCats.clear();
-        r.resolvedBiomeManagerTypes.clear();
-        r.resolvedDictWhitelist.clear();
-        r.resolvedDictBlacklist.clear();
+        BiomeNameResolver.ResolvedBiomeLists ids = BiomeNameResolver.resolveLists(b.names, b.excludeNames, s.name);
+        s.biomeIds.addAll(ids.whitelistRegistryIds);
+        s.excludedBiomeIds.addAll(ids.blacklistRegistryIds);
 
-        // Temp categories
-        if (r.temperatureCategoryWhitelist != null) {
-            for (String x : r.temperatureCategoryWhitelist) {
-                Biome.TempCategory cat = parseTempCategory(x);
-                if (cat != null) r.resolvedTempCats.add(cat);
-                else warn(s, "temperatureCategoryWhitelist", x);
+        parse(s, "temperatureCategories", b.temperatureCategories, s.tempCategories, Biome.TempCategory::valueOf);
+        parse(s, "biomeManagerTypes", b.biomeManagerTypes, s.biomeManagerTypes, BiomeManager.BiomeType::valueOf);
+        parse(s, "types", b.types, s.biomeTypes, BiomeDictionary.Type::getType);
+        parse(s, "excludeTypes", b.excludeTypes, s.excludedBiomeTypes, BiomeDictionary.Type::getType);
+    }
+
+    private static <T> void parse(BirdSpecies s, String field, Collection<String> names, Set<T> out, Function<String, T> parser) {
+        for (String n : names) {
+            T t = null;
+            try {
+                if (n != null) t = parser.apply(n.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
             }
-        }
-
-        // BiomeManager types
-        if (r.biomeManagerTypeWhitelist != null) {
-            for (String x : r.biomeManagerTypeWhitelist) {
-                BiomeManager.BiomeType t = parseBiomeManagerType(x);
-                if (t != null) r.resolvedBiomeManagerTypes.add(t);
-                else warn(s, "biomeManagerTypeWhitelist", x);
-            }
-        }
-
-        // BiomeDictionary whitelist
-        if (r.biomeDictionaryWhitelist != null) {
-            for (String x : r.biomeDictionaryWhitelist) {
-                BiomeDictionary.Type t = parseBiomeDictionaryType(x);
-                if (t != null) r.resolvedDictWhitelist.add(t);
-                else warn(s, "biomeDictionaryWhitelist", x);
-            }
-        }
-
-        // BiomeDictionary blacklist
-        if (r.biomeDictionaryBlacklist != null) {
-            for (String x : r.biomeDictionaryBlacklist) {
-                BiomeDictionary.Type t = parseBiomeDictionaryType(x);
-                if (t != null) r.resolvedDictBlacklist.add(t);
-                else warn(s, "biomeDictionaryBlacklist", x);
-            }
+            if (t != null) out.add(t);
+            else JubitusBirds.LOGGER.warn("[JubitusBirds] Species '{}' has unknown biomes.{} entry '{}'.", s.name, field, n);
         }
     }
-
-    private static Biome.TempCategory parseTempCategory(String s) {
-        if (s == null) return null;
-        String u = s.trim().toUpperCase(Locale.ROOT);
-        try {
-            return Biome.TempCategory.valueOf(u);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static void warn(BirdSpecies s, String field, String value) {
-        JubitusBirds.LOGGER.warn("[JubitusBirds] Species '{}' has unknown {} entry '{}'.", s.name, field, value);
-    }
-
-    private static BiomeManager.BiomeType parseBiomeManagerType(String s) {
-        if (s == null) return null;
-        String u = s.trim().toUpperCase(Locale.ROOT);
-        try {
-            return BiomeManager.BiomeType.valueOf(u);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static BiomeDictionary.Type parseBiomeDictionaryType(String s) {
-        if (s == null) return null;
-
-        String u = s.trim().toUpperCase(Locale.ROOT);
-
-        try {
-            // Forge 1.12.2 way: creates or retrieves the Type
-            return BiomeDictionary.Type.getType(u);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
 }

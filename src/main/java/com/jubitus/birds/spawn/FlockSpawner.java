@@ -6,13 +6,13 @@ import com.jubitus.birds.util.BirdMath;
 
 import com.jubitus.birds.environment.BirdEnvironment;
 import com.jubitus.birds.environment.BirdTime;
-import com.jubitus.birds.flight.BirdSteering;
 import com.jubitus.birds.flight.Flock;
 
 import com.jubitus.birds.flight.ClientBird;
 import com.jubitus.birds.config.BirdConfig;
 import com.jubitus.birds.species.BirdSpecies;
 import com.jubitus.birds.species.BirdSpeciesRegistry;
+import com.jubitus.birds.species.SpeciesProfile;
 
 public class FlockSpawner {
 
@@ -52,7 +52,7 @@ public class FlockSpawner {
                 BirdSpecies species = BirdSpeciesRegistry.pickForBiomeWithContext(world, biome, rng, isDay, controller, now);
                 if (species == null) continue;
 
-                BirdSpecies.BirdSpeciesView view = species.viewForTime(isDay);
+                SpeciesProfile view = species.profile(isDay);
 
                 // NEW: intensity multiplier affects "whether this cell spawns" + "how many"
                 double intensity = BirdEnvironment.spawnMultiplier(world, species, isDay);
@@ -67,7 +67,7 @@ public class FlockSpawner {
                 double countMul = Math.max(0.05, intensity);
 
                 // flock vs singles (scaled a bit by intensity)
-                double chance = BirdMath.clamp01(view.flockChancePerCell() * Math.min(1.0, countMul));
+                double chance = BirdMath.clamp01(view.spawning.flockChance * Math.min(1.0, countMul));
                 boolean spawnFlock = rng.nextDouble() < chance;
 
                 boolean spawnedAny;
@@ -109,7 +109,7 @@ public class FlockSpawner {
 
 
     private static boolean spawnOneFlock(net.minecraft.world.World world, net.minecraft.entity.player.EntityPlayer player, java.util.Random rng, long seed,
-                                         SpawnResult out, BirdSpecies species, BirdSpecies.BirdSpeciesView view,
+                                         SpawnResult out, BirdSpecies species, SpeciesProfile view,
                                          double countMul,
                                          BirdSpawnController controller,
                                          long now) {
@@ -122,7 +122,7 @@ public class FlockSpawner {
         FlockSpawn base = createFlockSpawn(world, player, rng, species, view);
         if (base == null) return false;
 
-        int desired = chooseFlockSize(world, rng, species);
+        int desired = chooseFlockSize(rng, view);
         desired = Math.max(1, (int) Math.round(desired * countMul));
 
         boolean any = false;
@@ -151,7 +151,7 @@ public class FlockSpawner {
             net.minecraft.util.math.Vec3d pos = base.centerPos.add(ox, oy, oz);
 
             // NEW: per-species spawn constraints (sky visibility + absolute Y)
-            if (!passesSpawnConstraints(world, species, pos)) continue;
+            if (!passesSpawnConstraints(world, view, pos)) continue;
 
             // Consume budget only if the spawn is actually valid
             if (controller != null && !controller.consumeOne(species)) break;
@@ -178,14 +178,14 @@ public class FlockSpawner {
     }
 
     private static boolean spawnSingles(net.minecraft.world.World world, net.minecraft.entity.player.EntityPlayer player, java.util.Random rng, long seed,
-                                        SpawnResult out, BirdSpecies species, BirdSpecies.BirdSpeciesView view,
+                                        SpawnResult out, BirdSpecies species, SpeciesProfile view,
                                         double countMul,
                                         BirdSpawnController controller,
                                         long now) {
 
         if (controller != null && !controller.canStartSpeciesSpawn(species, now)) return false;
 
-        int max = Math.max(0, view.birdsPerCellMax());
+        int max = Math.max(0, view.spawning.singlesMax);
         int effMax = Math.max(0, (int) Math.round(max * countMul));
 
         int count = (effMax <= 0) ? 0 : rng.nextInt(effMax + 1);
@@ -214,12 +214,12 @@ public class FlockSpawner {
     }
 
     private static FlockSpawn createFlockSpawn(net.minecraft.world.World world, net.minecraft.entity.player.EntityPlayer player, java.util.Random rng,
-                                               BirdSpecies species, BirdSpecies.BirdSpeciesView view) {
+                                               BirdSpecies species, SpeciesProfile view) {
 
         int viewChunks = net.minecraft.client.Minecraft.getMinecraft().gameSettings.renderDistanceChunks;
         double viewBorder = viewChunks * 16.0;
 
-        double spawnDist = computeSpawnDistance(rng, species, viewBorder);
+        double spawnDist = computeSpawnDistance(rng, viewBorder);
 
         double angle = rng.nextDouble() * Math.PI * 2.0;
 
@@ -227,13 +227,13 @@ public class FlockSpawner {
         double sz = player.posZ + Math.sin(angle) * spawnDist;
 
         double ground = world.getHeight(new net.minecraft.util.math.BlockPos(sx, 0, sz)).getY();
-        double above = BirdMath.lerp(view.minAltitudeAboveGround(), view.maxAltitudeAboveGround(), rng.nextDouble());
+        double above = BirdMath.lerp(view.flight.altitude[0], view.flight.altitude[1], rng.nextDouble());
         double sy = ground + above;
 
         net.minecraft.util.math.Vec3d center = new net.minecraft.util.math.Vec3d(sx, sy, sz);
 
         // NEW constraints
-        if (!passesSpawnConstraints(world, species, center)) return null;
+        if (!passesSpawnConstraints(world, view, center)) return null;
 
         FlockSpawn s = new FlockSpawn();
         s.centerPos = center;
@@ -248,53 +248,31 @@ public class FlockSpawner {
         double sideAmt = (rng.nextDouble() - 0.5) * 1.2;
         s.baseDir = inward.add(side.scale(sideAmt)).normalize();
 
-        s.baseSpeed = BirdMath.lerp(view.minSpeed(), view.maxSpeed(), rng.nextDouble());
+        s.baseSpeed = BirdMath.lerp(view.flight.minSpeedPerTick(), view.flight.maxSpeedPerTick(), rng.nextDouble());
         return s;
     }
 
-    private static int chooseFlockSize(net.minecraft.world.World world, java.util.Random rng, BirdSpecies species) {
-        boolean day = BirdTime.isDay(world);
-        double bigChance = day ? species.bigFlockChanceDay : species.bigFlockChanceNight;
-
-        if (rng.nextDouble() < bigChance) {
-            int min = Math.min(species.bigFlockMin, species.bigFlockMax);
-            int max = Math.max(species.bigFlockMin, species.bigFlockMax);
-            return min + rng.nextInt(max - min + 1);
-        } else {
-            int min = Math.min(species.flockMin, species.flockMax);
-            int max = Math.max(species.flockMin, species.flockMax);
-            return min + rng.nextInt(max - min + 1);
-        }
+    private static int chooseFlockSize(java.util.Random rng, SpeciesProfile view) {
+        double[] size = rng.nextDouble() < view.spawning.bigFlockChance ? view.spawning.bigFlockSize : view.spawning.flockSize;
+        int min = (int) Math.round(size[0]);
+        int max = (int) Math.round(size[1]);
+        return min + rng.nextInt(max - min + 1);
     }
 
-    private static boolean passesSpawnConstraints(net.minecraft.world.World world, BirdSpecies species, net.minecraft.util.math.Vec3d pos) {
-        if (world == null || species == null || pos == null) return true;
-        if (species.spawning == null) return true;
-
-        BirdSpecies.SpawningSettings sp = species.spawning;
-
-        // absolute Y constraint
+    private static boolean passesSpawnConstraints(net.minecraft.world.World world, SpeciesProfile view, net.minecraft.util.math.Vec3d pos) {
         int y = (int) Math.floor(pos.y);
-        if (y < sp.minY) return false;
-        if (y > sp.maxY) return false;
-
-        // sky visibility constraint
-        if (sp.requiresSkyVisible) {
-            net.minecraft.util.math.BlockPos bp = new net.minecraft.util.math.BlockPos(pos.x, pos.y, pos.z);
-            return world.canSeeSky(bp);
-        }
-
-        return true;
+        if (y < view.spawning.heightRange[0] || y > view.spawning.heightRange[1]) return false;
+        return !view.spawning.needsSky || world.canSeeSky(new net.minecraft.util.math.BlockPos(pos.x, pos.y, pos.z));
     }
 
     private static ClientBird spawnBird(net.minecraft.world.World world, net.minecraft.entity.player.EntityPlayer player, java.util.Random rng,
                                         long birdId, long flockId, Flock flock,
-                                        BirdSpecies species, BirdSpecies.BirdSpeciesView view) {
+                                        BirdSpecies species, SpeciesProfile view) {
 
         int viewChunks = net.minecraft.client.Minecraft.getMinecraft().gameSettings.renderDistanceChunks;
         double viewBorder = viewChunks * 16.0;
 
-        double spawnDist = computeSpawnDistance(rng, species, viewBorder);
+        double spawnDist = computeSpawnDistance(rng, viewBorder);
         double angle = rng.nextDouble() * Math.PI * 2.0;
 
         double sx = player.posX + Math.cos(angle) * spawnDist;
@@ -310,13 +288,13 @@ public class FlockSpawner {
         net.minecraft.util.math.BlockPos bp = new net.minecraft.util.math.BlockPos(sx, 0, sz);
         double ground = world.getHeight(bp).getY();
 
-        double above = BirdMath.lerp(view.minAltitudeAboveGround(), view.maxAltitudeAboveGround(), rng.nextDouble());
+        double above = BirdMath.lerp(view.flight.altitude[0], view.flight.altitude[1], rng.nextDouble());
         double sy = ground + above;
 
         net.minecraft.util.math.Vec3d pos = new net.minecraft.util.math.Vec3d(sx, sy, sz);
 
         // NEW constraints
-        if (!passesSpawnConstraints(world, species, pos)) return null;
+        if (!passesSpawnConstraints(world, view, pos)) return null;
 
         net.minecraft.util.math.Vec3d dir;
         if (flock != null) {
@@ -335,38 +313,15 @@ public class FlockSpawner {
             dir = inward.add(side.scale(sideAmt)).normalize();
         }
 
-        double speed = BirdMath.lerp(view.minSpeed(), view.maxSpeed(), rng.nextDouble());
+        double speed = BirdMath.lerp(view.flight.minSpeedPerTick(), view.flight.maxSpeedPerTick(), rng.nextDouble());
         ClientBird b = new ClientBird(world, species, birdId, pos, dir, speed);
         b.flockId = flockId;
         return b;
     }
 
-    private static double computeSpawnDistance(java.util.Random rng, BirdSpecies species, double viewBorder) {
-        double legacyMin = viewBorder + BirdConfig.spawnBorderBuffer;
-        double legacyMax = legacyMin + 64.0;
-
-        if (species == null || species.spawning == null) {
-            return legacyMin + rng.nextDouble() * (legacyMax - legacyMin);
-        }
-
-        double minD = species.spawning.minSpawnDistanceFromPlayer;
-        double maxD = species.spawning.maxSpawnDistanceFromPlayer;
-
-        // If user leaves both at 0 -> legacy behavior
-        if (minD <= 0.0 && maxD <= 0.0) {
-            return legacyMin + rng.nextDouble() * (legacyMax - legacyMin);
-        }
-
-        if (minD < 0.0) minD = 0.0;
-        if (maxD <= 0.0) maxD = Math.max(minD + 1.0, legacyMax);
-
-        if (maxD < minD) maxD = minD;
-
-        // safety clamp
-        if (minD > 8192.0) minD = 8192.0;
-        if (maxD > 8192.0) maxD = 8192.0;
-
-        return minD + rng.nextDouble() * (maxD - minD);
+    private static double computeSpawnDistance(java.util.Random rng, double viewBorder) {
+        double min = viewBorder + BirdConfig.spawnBorderBuffer;
+        return min + rng.nextDouble() * 64.0;
     }
 
     public static class SpawnResult {

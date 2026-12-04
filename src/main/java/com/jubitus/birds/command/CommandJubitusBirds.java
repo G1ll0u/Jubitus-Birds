@@ -120,8 +120,8 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
 
     private static String capSuffix(String folder) {
         for (BirdSpecies s : BirdSpeciesRegistry.all()) {
-            if (folder.equals(s.folderName) && s.spawning != null && s.spawning.maxAroundPlayer > 0) {
-                return " (max " + s.spawning.maxAroundPlayer + ")";
+            if (folder.equals(s.folderName) && s.base().spawning.maxAround > 0) {
+                return " (max " + s.base().spawning.maxAround + ")";
             }
         }
         return "";

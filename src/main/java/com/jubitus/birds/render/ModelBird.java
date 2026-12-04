@@ -4,6 +4,7 @@ import net.minecraft.util.math.MathHelper;
 
 import com.jubitus.birds.flight.ClientBird;
 import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.entity.Entity;
@@ -12,7 +13,7 @@ import net.minecraft.util.ResourceLocation;
 
 public class ModelBird extends ModelBase {
 
-    private static final BirdSpecies.SilhouetteSettings DEFAULT_SIL = new BirdSpecies.SilhouetteSettings();
+    private static final SpeciesProfile.Silhouette DEFAULT_SIL = new SpeciesProfile.Silhouette();
 
     private static final double LOD_HYST = 8.0;
 
@@ -39,8 +40,8 @@ public class ModelBird extends ModelBase {
         ResourceLocation tex = bird.texture;
         if (tex == null) return;
 
-        BirdSpecies.SilhouetteSettings sil = (bird.species != null && bird.species.silhouette != null)
-                ? bird.species.silhouette
+        SpeciesProfile.Silhouette sil = (bird.species != null)
+                ? bird.species.base().silhouette
                 : DEFAULT_SIL;
 
         BirdSilhouetteCache.Shape shape = BirdSilhouetteCache.getOrBuild(tex, sil);
@@ -102,7 +103,7 @@ public class ModelBird extends ModelBase {
     }
 
     private static LoftedBirdMesh.SilhouetteProfile pickOuterProfile(ResourceLocation tex,
-                                                                     BirdSpecies.SilhouetteSettings sil,
+                                                                     SpeciesProfile.Silhouette sil,
                                                                      BirdSilhouetteCache.Shape shape,
                                                                      byte lodByte) {
         if (lodByte == LOD_HIGH) {
@@ -122,7 +123,7 @@ public class ModelBird extends ModelBase {
     }
 
     private static LoftedBirdMesh.SilhouetteProfile pickCoreProfile(ResourceLocation tex,
-                                                                    BirdSpecies.SilhouetteSettings sil,
+                                                                    SpeciesProfile.Silhouette sil,
                                                                     BirdSilhouetteCache.Shape shape,
                                                                     byte lodByte) {
         if (shape.core == null) return null;

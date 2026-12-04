@@ -8,7 +8,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
@@ -70,9 +69,7 @@ public class BirdSpawnController {
 
 
     private static String speciesKey(BirdSpecies s) {
-        if (s.folderName != null && !s.folderName.trim().isEmpty()) return s.folderName.trim();
-        if (s.name != null && !s.name.trim().isEmpty()) return s.name.trim().toLowerCase(Locale.ROOT);
-        return "unknown";
+        return s.folderName;
     }
 
     /**
@@ -118,9 +115,8 @@ public class BirdSpawnController {
         if (cached != null) return cached;
 
         int cap = Integer.MAX_VALUE;
-        if (species.spawning != null && species.spawning.maxAroundPlayer > 0) {
-            cap = species.spawning.maxAroundPlayer;
-        }
+        int maxAround = species.base().spawning.maxAround;
+        if (maxAround > 0) cap = maxAround;
 
         int have = countBySpecies.getOrDefault(key, 0);
 
@@ -158,9 +154,9 @@ public class BirdSpawnController {
      * Call once per spawn event (cell) if at least one bird actually spawned
      */
     public void markSpeciesSpawned(BirdSpecies species, long nowTick) {
-        if (species == null || species.spawning == null) return;
+        if (species == null) return;
 
-        int cd = species.spawning.cooldownAfterSpawnTicks;
+        int cd = species.base().spawning.cooldownTicks();
         if (cd <= 0) return;
 
         String key = speciesKey(species);

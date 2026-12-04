@@ -5,6 +5,7 @@ import net.minecraft.util.math.MathHelper;
 import com.jubitus.birds.util.BirdMath;
 
 import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.resources.IResource;
@@ -29,7 +30,7 @@ public final class BirdSilhouetteCache {
         SOURCE_IMG.clear();
     }
 
-    public static LoftedBirdMesh.SilhouetteProfile getOuterLod(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings, int rings) {
+    public static LoftedBirdMesh.SilhouetteProfile getOuterLod(ResourceLocation tex, SpeciesProfile.Silhouette settings, int rings) {
         Shape s = getOrBuild(tex, settings);
         if (s == null || s.outer == null) return null;
         return s.outerLod.computeIfAbsent(rings, k -> downsampleProfile(s.outer, k));
@@ -38,12 +39,12 @@ public final class BirdSilhouetteCache {
     /**
      * Convenience: builds from resource manager if needed.
      */
-    public static Shape getOrBuild(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings) {
+    public static Shape getOrBuild(ResourceLocation tex, SpeciesProfile.Silhouette settings) {
         if (tex == null) return null;
-        if (settings == null) settings = new BirdSpecies.SilhouetteSettings();
+        if (settings == null) settings = new SpeciesProfile.Silhouette();
 
         settings = settings.copy();
-        settings.clamp();
+        settings.fix();
 
         Key key = new Key(tex, settings.stableHash());
         Shape cached = CACHE.get(key);
@@ -103,7 +104,7 @@ public final class BirdSilhouetteCache {
     // ---------------------
     // Core builder, now driven by settings
     // ---------------------
-    private static Shape buildShape(BufferedImage img, BirdSpecies.SilhouetteSettings S) {
+    private static Shape buildShape(BufferedImage img, SpeciesProfile.Silhouette S) {
         final int ALPHA_THRESHOLD = S.alphaThreshold;
         final int SMOOTH_RADIUS = S.smoothRadius;
         final int RING_COUNT = S.ringCount;
@@ -271,18 +272,18 @@ public final class BirdSilhouetteCache {
 
 
 
-    public static LoftedBirdMesh.SilhouetteProfile getCoreLod(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings, int rings) {
+    public static LoftedBirdMesh.SilhouetteProfile getCoreLod(ResourceLocation tex, SpeciesProfile.Silhouette settings, int rings) {
         Shape s = getOrBuild(tex, settings);
         if (s == null || s.core == null) return null;
         return s.coreLod.computeIfAbsent(rings, k -> downsampleProfile(s.core, k));
     }
 
-    public static void putBuilt(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings, BufferedImage img) {
+    public static void putBuilt(ResourceLocation tex, SpeciesProfile.Silhouette settings, BufferedImage img) {
         if (tex == null || img == null) return;
-        if (settings == null) settings = new BirdSpecies.SilhouetteSettings();
+        if (settings == null) settings = new SpeciesProfile.Silhouette();
 
-        BirdSpecies.SilhouetteSettings s2 = settings.copy();
-        s2.clamp();
+        SpeciesProfile.Silhouette s2 = settings.copy();
+        s2.fix();
 
 // Store source image so we can rebuild later with new settings (GUI live editing)
         SOURCE_IMG.put(tex, img);

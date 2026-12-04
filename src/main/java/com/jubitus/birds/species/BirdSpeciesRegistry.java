@@ -29,53 +29,22 @@ public class BirdSpeciesRegistry {
         if (biome == null) return false;
 
         String biomeId = (biome.getRegistryName() != null) ? biome.getRegistryName().toString() : "";
+        if (s.excludedBiomeIds.contains(biomeId)) return false;
+        if (!s.biomeIds.isEmpty() && !s.biomeIds.contains(biomeId)) return false;
 
-        // 1) Existing resolved blacklist/whitelist by registry id (from earlier system)
-        if (s.resolvedBlacklistIds != null && s.resolvedBlacklistIds.contains(biomeId)) return false;
-        if (s.resolvedWhitelistIds != null && !s.resolvedWhitelistIds.isEmpty() && !s.resolvedWhitelistIds.contains(biomeId)) {
-            return false;
-        }
+        SpeciesProfile.Biomes r = s.base().biomes;
 
-        // 2) NEW: biomeRules (optional)
-        BirdSpecies.BiomeRules r = s.biomeRules;
-        if (r == null) return true;
-
-        // Temperature numeric range
-        // Note: getDefaultTemperature() exists in 1.12.2 Biome
         float temp = biome.getDefaultTemperature();
-        if (r.temperatureMin != null && temp < r.temperatureMin) return false;
-        if (r.temperatureMax != null && temp > r.temperatureMax) return false;
+        if (r.temperatureRange != null && (temp < r.temperatureRange[0] || temp > r.temperatureRange[1])) return false;
 
-        // Temperature category whitelist
-        if (r.resolvedTempCats != null && !r.resolvedTempCats.isEmpty()) {
-            Biome.TempCategory cat = biome.getTempCategory();
-            if (!r.resolvedTempCats.contains(cat)) return false;
-        }
+        if (!s.tempCategories.isEmpty() && !s.tempCategories.contains(biome.getTempCategory())) return false;
+        if (r.rain != null && r.rain != biome.canRain()) return false;
+        if (r.snow != null && r.snow != biome.getEnableSnow()) return false;
+        if (r.ocean != null && r.ocean != BiomeDictionary.hasType(biome, BiomeDictionary.Type.OCEAN)) return false;
 
-        // Rain flag
-        if (r.requiresRain != null) {
-            // In 1.12.2: canRain() is a Biome method
-            boolean canRain = biome.canRain();
-            if (r.requiresRain.booleanValue() != canRain) return false;
-        }
-
-        // Snow flag
-        if (r.requiresSnow != null) {
-            // In 1.12.2: getEnableSnow() exists
-            boolean snow = biome.getEnableSnow();
-            if (r.requiresSnow.booleanValue() != snow) return false;
-        }
-
-        // Oceanic (use BiomeDictionary so modded oceans work)
-        if (r.requiresOceanic != null) {
-            boolean isOcean = BiomeDictionary.hasType(biome, BiomeDictionary.Type.OCEAN);
-            if (r.requiresOceanic.booleanValue() != isOcean) return false;
-        }
-
-        // Forge BiomeManager type whitelist
-        if (r.resolvedBiomeManagerTypes != null && !r.resolvedBiomeManagerTypes.isEmpty()) {
+        if (!s.biomeManagerTypes.isEmpty()) {
             boolean ok = false;
-            for (BiomeManager.BiomeType t : r.resolvedBiomeManagerTypes) {
+            for (BiomeManager.BiomeType t : s.biomeManagerTypes) {
                 if (BiomeManager.getBiomes(t).stream().anyMatch(e -> e.biome == biome)) {
                     ok = true;
                     break;
@@ -84,25 +53,16 @@ public class BirdSpeciesRegistry {
             if (!ok) return false;
         }
 
-        // BiomeDictionary blacklist wins
-        if (r.resolvedDictBlacklist != null && !r.resolvedDictBlacklist.isEmpty()) {
-            for (BiomeDictionary.Type t : r.resolvedDictBlacklist) {
-                if (BiomeDictionary.hasType(biome, t)) return false;
-            }
+        for (BiomeDictionary.Type t : s.excludedBiomeTypes) {
+            if (BiomeDictionary.hasType(biome, t)) return false;
         }
 
-        // BiomeDictionary whitelist: require at least ONE match
-        if (r.resolvedDictWhitelist != null && !r.resolvedDictWhitelist.isEmpty()) {
-            boolean ok = false;
-            for (BiomeDictionary.Type t : r.resolvedDictWhitelist) {
-                if (BiomeDictionary.hasType(biome, t)) {
-                    ok = true;
-                    break;
-                }
+        if (!s.biomeTypes.isEmpty()) {
+            for (BiomeDictionary.Type t : s.biomeTypes) {
+                if (BiomeDictionary.hasType(biome, t)) return true;
             }
-            return ok;
+            return false;
         }
-
         return true;
     }
 
@@ -122,12 +82,7 @@ public class BirdSpeciesRegistry {
             if (s == null || !s.enabled) continue;
             if (!isBiomeAllowed(s, biome)) continue;
 
-            if (isDay && !s.canSpawnAtDay) continue;
-            if (!isDay && !s.canSpawnAtNight) continue;
-
-            BirdSpecies.BirdSpeciesView view = s.viewForTime(isDay);
-
-            double w = view.spawnWeight();
+            double w = s.profile(isDay).spawning.weight;
             if (w <= 0) continue;
 
             // NEW: day/night + weather + time-of-day realism multiplier

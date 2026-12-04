@@ -3,6 +3,7 @@ package com.jubitus.birds.render;
 import com.jubitus.birds.util.BirdMath;
 
 import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
@@ -29,7 +30,7 @@ public final class BirdMeshStateCache {
     }
 
     public static CompiledMesh getOrBuild(ResourceLocation tex,
-                                          BirdSpecies.SilhouetteSettings sil,
+                                          SpeciesProfile.Silhouette sil,
                                           int lod,
                                           int widthBin,
                                           LoftedBirdMesh.SilhouetteProfile outer,

@@ -1,6 +1,7 @@
 package com.jubitus.birds.gui;
 
 import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiSlot;
 import net.minecraft.client.renderer.GlStateManager;
@@ -118,10 +119,10 @@ public class SpeciesSlotList extends GuiSlot {
                 long ms = Minecraft.getSystemTime();
                 float yaw = (ms % 6000L) * (360.0f / 6000.0f);
 
-                BirdSpecies.SilhouetteSettings sil =
-                        (s != null && s.silhouette != null)
-                                ? s.silhouette
-                                : new BirdSpecies.SilhouetteSettings();
+                SpeciesProfile.Silhouette sil =
+                        (s != null)
+                                ? s.base().silhouette
+                                : new SpeciesProfile.Silhouette();
 
                 com.jubitus.birds.gui.GuiBirdPreviewRenderer.drawSilhouetteTurntable(
                         tex, sil, cx, cy, size, yaw

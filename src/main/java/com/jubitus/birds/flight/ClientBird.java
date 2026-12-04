@@ -15,7 +15,7 @@ import net.minecraft.client.audio.ISound;
 import com.jubitus.birds.environment.BirdEnvironment;
 import com.jubitus.birds.environment.BirdTime;
 import com.jubitus.birds.species.BirdSpecies;
-import net.minecraft.entity.EntityLiving;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -51,6 +51,9 @@ public class ClientBird extends EntityLivingBase {
     private final double flapAmpMul;
     private final double flapSpeedMul;
     private final double callPitchMul;
+
+    /** Settings for the current time of day, refreshed every tick. */
+    private SpeciesProfile profile;
 
     private final FlockingRules.Params flockParams = new FlockingRules.Params();
 
@@ -88,15 +91,14 @@ public class ClientBird extends EntityLivingBase {
         this.birdSeed = birdSeed;
         this.rng = new Random(birdSeed);
 
-        BirdSpecies.VariationSettings vs = (species != null && species.variation != null)
-                ? species.variation
-                : new BirdSpecies.VariationSettings();
+        this.profile = species.profile(BirdTime.isDay(world));
+        SpeciesProfile.Variation vs = profile.variation;
 
-        this.scaleMul = MathHelper.clamp(1.0 + jitter(vs.scaleJitter), 0.2, 3.0);
-        this.speedMul = MathHelper.clamp(1.0 + jitter(vs.speedJitter), 0.2, 3.0);
-        this.flapAmpMul = MathHelper.clamp(1.0 + jitter(vs.flapAmpJitter), 0.2, 3.0);
-        this.flapSpeedMul = MathHelper.clamp(1.0 + jitter(vs.flapSpeedJitter), 0.2, 3.0);
-        this.callPitchMul = MathHelper.clamp(1.0 + jitter(vs.callPitchJitter), 0.5, 2.0);
+        this.scaleMul = MathHelper.clamp(1.0 + jitter(vs.scale), 0.2, 3.0);
+        this.speedMul = MathHelper.clamp(1.0 + jitter(vs.speed), 0.2, 3.0);
+        this.flapAmpMul = MathHelper.clamp(1.0 + jitter(vs.flapAmplitude), 0.2, 3.0);
+        this.flapSpeedMul = MathHelper.clamp(1.0 + jitter(vs.flapRate), 0.2, 3.0);
+        this.callPitchMul = MathHelper.clamp(1.0 + jitter(vs.callPitch), 0.5, 2.0);
 
         this.texture = (species != null) ? species.pickTexture(birdSeed) : null;
 
@@ -117,11 +119,8 @@ public class ClientBird extends EntityLivingBase {
 
         pickNewMode(world, true);
 
-        boolean isDay = BirdTime.isDay(world);
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(isDay);
-        BirdSpecies.SoundView sv = v.sound(BirdCallType.SINGLE);
-        double soundMul = BirdEnvironment.soundMultiplier(world, species, isDay);
-        scheduleNextCall(world, world.getTotalWorldTime(), sv, soundMul, true);
+        double soundMul = BirdEnvironment.soundMultiplier(world, species, BirdTime.isDay(world));
+        scheduleNextCall(world, world.getTotalWorldTime(), profile.sound.single, soundMul, true);
     }
 
 
@@ -139,17 +138,12 @@ public class ClientBird extends EntityLivingBase {
             return;
         }
 
-        double wG = species.patternWeightGlide;
-        double wC = species.patternWeightCircle;
-        double wSoar = 0.0;
-        double wSwoop = 0.0;
-
-        if (species.movement != null) {
-            if (species.movement.glideWeight != null) wG = species.movement.glideWeight;
-            if (species.movement.circleWeight != null) wC = species.movement.circleWeight;
-            wSoar = (species.movement.soarWeight != null) ? species.movement.soarWeight : 0.0;
-            wSwoop = (species.movement.swoopWeight != null) ? species.movement.swoopWeight : 0.0;
-        }
+        SpeciesProfile v = species.profile(BirdTime.isDay(world));
+        SpeciesProfile.Modes m = v.modes;
+        double wG = m.glide.weight;
+        double wC = m.circle.weight;
+        double wSoar = m.soar.weight;
+        double wSwoop = m.dive.weight;
 
         if (BirdEnvironment.isStorm(world)) {
             wSoar = 0.0;
@@ -173,46 +167,35 @@ public class ClientBird extends EntityLivingBase {
 
         if ((r -= Math.max(0.0, wG)) < 0.0) {
             mode = Mode.GLIDE;
-            BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
-            modeTicksLeft = randInt(v.glideMinTicks(), v.glideMaxTicks());
+            modeTicksLeft = SpeciesProfile.pickTicks(m.glide.duration, rng);
             modeTicksTotal = modeTicksLeft;
             pickGlideWaypoint(world);
         } else if ((r -= Math.max(0.0, wC)) < 0.0) {
             mode = Mode.CIRCLE;
-            BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
-            modeTicksLeft = randInt(v.circleMinTicks(), v.circleMaxTicks());
+            modeTicksLeft = SpeciesProfile.pickTicks(m.circle.duration, rng);
             modeTicksTotal = modeTicksLeft;
 
-            circleRadius = BirdMath.lerp(v.circleRadiusMin(), v.circleRadiusMax(), rng.nextDouble());
+            circleRadius = SpeciesProfile.pick(m.circle.radius, rng);
             double ang = rng.nextDouble() * Math.PI * 2.0;
             circleCenter = new Vec3d(pos.x + Math.cos(ang) * circleRadius, pos.y, pos.z + Math.sin(ang) * circleRadius);
         } else if ((r -= Math.max(0.0, wSoar)) < 0.0) {
             mode = Mode.SOAR;
-            BirdSpecies.MovementSettings.SoarSettings ss = (species.movement != null && species.movement.soar != null)
-                    ? species.movement.soar
-                    : new BirdSpecies.MovementSettings.SoarSettings();
-
-            modeTicksLeft = randInt(ss.minTicks, ss.maxTicks);
+            modeTicksLeft = SpeciesProfile.pickTicks(m.soar.duration, rng);
             modeTicksTotal = modeTicksLeft;
 
-            circleRadius = BirdMath.lerp(ss.radiusMin, ss.radiusMax, rng.nextDouble());
+            circleRadius = SpeciesProfile.pick(m.soar.radius, rng);
             double ang = rng.nextDouble() * Math.PI * 2.0;
             circleCenter = new Vec3d(pos.x + Math.cos(ang) * circleRadius, pos.y, pos.z + Math.sin(ang) * circleRadius);
         } else {
             mode = Mode.SWOOP;
-            BirdSpecies.MovementSettings.SwoopSettings sw = (species.movement != null && species.movement.swoop != null)
-                    ? species.movement.swoop
-                    : new BirdSpecies.MovementSettings.SwoopSettings();
-
-            modeTicksLeft = randInt(sw.minTicks, sw.maxTicks);
+            modeTicksLeft = SpeciesProfile.pickTicks(m.dive.duration, rng);
             modeTicksTotal = modeTicksLeft;
             pickSwoopWaypoint(world);
         }
 
         if (first) {
             double gy = getGroundY(world, pos.x, pos.z);
-            BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
-            double minY = gy + v.minAltitudeAboveGround();
+            double minY = gy + v.flight.altitude[0];
             if (pos.y < minY) {
                 pos = new Vec3d(pos.x, minY, pos.z);
                 setPosition(pos.x, pos.y, pos.z);
@@ -220,14 +203,14 @@ public class ClientBird extends EntityLivingBase {
         }
     }
 
-    private void scheduleNextCall(World world, long now, BirdSpecies.SoundView sv, double soundMul, boolean firstSchedule) {
-        int base = sv.soundBaseIntervalTicks();
+    private void scheduleNextCall(World world, long now, SpeciesProfile.Call sv, double soundMul, boolean firstSchedule) {
+        int base = sv.intervalTicks();
 
         double m = MathHelper.clamp(soundMul, 0.05, 8.0);
         base = (int) Math.round(base / m);
         if (base < 20) base = 20;
 
-        double r = sv.soundRandomness();
+        double r = sv.randomness;
         double factor = 1.0;
         if (r > 0.0) {
             factor = (1.0 - r) + (rng.nextDouble() * (2.0 * r));
@@ -254,16 +237,12 @@ public class ClientBird extends EntityLivingBase {
         double wz = pos.z + Math.sin(ang) * dist;
 
         double gy = getGroundY(world, wx, wz);
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
+        SpeciesProfile v = species.profile(BirdTime.isDay(world));
 
-        double targetAbove = BirdMath.lerp(v.preferredAboveGround() - 15.0, v.preferredAboveGround() + 15.0, rng.nextDouble());
-        double desiredAbove = MathHelper.clamp(targetAbove, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
+        double targetAbove = BirdMath.lerp(v.flight.preferredAltitude - 15.0, v.flight.preferredAltitude + 15.0, rng.nextDouble());
+        double desiredAbove = MathHelper.clamp(targetAbove, v.flight.altitude[0], v.flight.altitude[1]);
 
         waypoint = new Vec3d(wx, gy + desiredAbove, wz);
-    }
-
-    private int randInt(int a, int b) {
-        return a + rng.nextInt(b - a + 1);
     }
 
 
@@ -275,10 +254,10 @@ public class ClientBird extends EntityLivingBase {
         double wz = pos.z + Math.sin(ang) * dist;
 
         double gy = getGroundY(world, wx, wz);
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
+        SpeciesProfile v = species.profile(BirdTime.isDay(world));
 
-        double lowBand = Math.max(v.minAltitudeAboveGround(), v.preferredAboveGround() * 0.6);
-        double desiredAbove = MathHelper.clamp(lowBand, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
+        double lowBand = Math.max(v.flight.altitude[0], v.flight.preferredAltitude * 0.6);
+        double desiredAbove = MathHelper.clamp(lowBand, v.flight.altitude[0], v.flight.altitude[1]);
 
         waypoint = new Vec3d(wx, gy + desiredAbove, wz);
     }
@@ -330,10 +309,8 @@ public class ClientBird extends EntityLivingBase {
             flockForward = manager.getFlockForward(this.flockId);
         }
 
-        double neighborRadius = 48.0;
-        if (this.species != null && this.species.flocking != null) {
-            neighborRadius = this.species.flocking.neighborRadius;
-        }
+        if (this.species != null) this.profile = species.profile(BirdTime.isDay(world));
+        double neighborRadius = profile.flocking.neighborRadius;
 
         List<ClientBird> neighbors = (manager != null)
                 ? manager.queryNeighbors(this, neighborRadius)
@@ -410,7 +387,7 @@ public class ClientBird extends EntityLivingBase {
     }
 
     public double getScale() {
-        double base = (species != null) ? species.scale : 0.45;
+        double base = profile.render.scale;
         return base * scaleMul;
     }
 
@@ -423,34 +400,31 @@ public class ClientBird extends EntityLivingBase {
     }
 
     public double getFlapAmplitude() {
-        double base = (species != null) ? species.flapAmplitude : 0.08;
+        double base = profile.render.flapAmplitude;
         return base * flapAmpMul;
     }
 
     public double getFlapSpeed() {
-        double base = (species != null) ? species.flapSpeed : 0.35;
+        double base = profile.render.flapRadPerTick();
         return base * flapSpeedMul;
     }
 
     private void tickBird(World world, Vec3d flockForward, List<ClientBird> neighbors) {
         if (world == null || species == null) return;
 
-        boolean isDay = BirdTime.isDay(world);
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(isDay);
+        SpeciesProfile v = profile;
 
         if (modeTicksLeft-- <= 0) {
             pickNewMode(world, false);
         }
 
-        if (species.flocking != null) {
-            BirdSpecies.FlockingSettings fs = species.flocking;
-            flockParams.neighborRadius = fs.neighborRadius;
-            flockParams.separationRadius = fs.separationRadius;
-            flockParams.weightCohesion = fs.cohesionWeight;
-            flockParams.weightAlignment = fs.alignmentWeight;
-            flockParams.weightSeparation = fs.separationWeight;
-            flockParams.maxForce = fs.maxForce;
-        }
+        SpeciesProfile.Flocking fs = v.flocking;
+        flockParams.neighborRadius = fs.neighborRadius;
+        flockParams.separationRadius = fs.separationRadius;
+        flockParams.weightCohesion = fs.cohesion;
+        flockParams.weightAlignment = fs.alignment;
+        flockParams.weightSeparation = fs.separation;
+        flockParams.maxForce = fs.maxForce;
 
         Vec3d desiredDir;
 
@@ -471,7 +445,7 @@ public class ClientBird extends EntityLivingBase {
             }
         }
 
-        double noise = v.noiseStrength();
+        double noise = v.flight.wobble;
         if (flockId != 0L) noise *= 0.20;
 
         if (BirdEnvironment.isStorm(world)) noise *= 0.60;
@@ -483,7 +457,7 @@ public class ClientBird extends EntityLivingBase {
                 (rng.nextDouble() - 0.5) * noise
         ).normalize();
 
-        double maxTurnDeg = v.maxTurnDegPerTick();
+        double maxTurnDeg = v.flight.turnDegPerTick();
         if (BirdEnvironment.isStorm(world)) maxTurnDeg *= 0.85;
         double maxTurnRad = Math.toRadians(maxTurnDeg);
 
@@ -501,28 +475,28 @@ public class ClientBird extends EntityLivingBase {
         double yError = safeTargetY - pos.y;
         double maxUp = (pos.y < requiredMinY) ? 0.09 : 0.06;
         double maxDown = 0.06;
-        double desiredVy = MathHelper.clamp(yError * v.verticalAdjustStrength(), -maxDown, maxUp);
+        double desiredVy = MathHelper.clamp(yError * v.flight.altitudeResponse, -maxDown, maxUp);
 
-        if (mode == Mode.SOAR && species.movement != null && species.movement.soar != null) {
-            desiredVy += MathHelper.clamp(species.movement.soar.climbRate, 0.0, 0.20);
-        } else if (mode == Mode.SWOOP && species.movement != null && species.movement.swoop != null) {
-            BirdSpecies.MovementSettings.SwoopSettings sw = species.movement.swoop;
+        if (mode == Mode.SOAR) {
+            desiredVy += v.modes.soar.climbPerTick();
+        } else if (mode == Mode.SWOOP) {
+            SpeciesProfile.DiveMode sw = v.modes.dive;
             double progress = 1.0 - (modeTicksLeft / (double) Math.max(1, modeTicksTotal));
 
             if (progress < 0.65) {
-                desiredVy = Math.min(desiredVy, -Math.abs(sw.diveRate));
+                desiredVy = Math.min(desiredVy, -sw.diveRatePerTick());
             } else {
-                desiredVy = Math.max(desiredVy, Math.abs(sw.pullUpRate));
+                desiredVy = Math.max(desiredVy, sw.pullUpRatePerTick());
             }
 
             double gy = getGroundY(world, pos.x, pos.z);
-            double minY = gy + Math.max(v.minAltitudeAboveGround(), sw.minAboveGround);
+            double minY = gy + Math.max(v.flight.altitude[0], sw.minAltitude);
             if (pos.y < minY) desiredVy = Math.max(desiredVy, 0.02);
         }
 
         Vec3d avoid = obstacleAvoidance(world);
         if (avoid != null) {
-            double maxTurnRadAvoid = Math.toRadians(v.maxTurnDegPerTick() * 1.25);
+            double maxTurnRadAvoid = Math.toRadians(v.flight.turnDegPerTick() * 1.25);
             forward = BirdSteering.limitTurnXZ(forward, avoid, maxTurnRadAvoid);
 
             if (pos.y < requiredMinY + 6.0) {
@@ -533,8 +507,8 @@ public class ClientBird extends EntityLivingBase {
         smoothVy = BirdMath.lerp(smoothVy, desiredVy, 0.06);
         double vy = MathHelper.clamp(smoothVy, -maxDown, maxUp);
 
-        double minSp = v.minSpeed() * speedMul;
-        double maxSp = v.maxSpeed() * speedMul;
+        double minSp = v.flight.minSpeedPerTick() * speedMul;
+        double maxSp = v.flight.maxSpeedPerTick() * speedMul;
 
         if (BirdEnvironment.isStorm(world)) {
             minSp *= 0.85;
@@ -549,10 +523,10 @@ public class ClientBird extends EntityLivingBase {
 
         if (mode == Mode.CIRCLE) {
             targetSpeed = BirdMath.lerp(minSp, maxSp, 0.35);
-        } else if (mode == Mode.SOAR && species.movement != null && species.movement.soar != null) {
-            targetSpeed = BirdMath.lerp(minSp, maxSp, 0.45) * species.movement.soar.speedMul;
-        } else if (mode == Mode.SWOOP && species.movement != null && species.movement.swoop != null) {
-            targetSpeed = BirdMath.lerp(minSp, maxSp, 0.75) * species.movement.swoop.diveSpeedMul;
+        } else if (mode == Mode.SOAR) {
+            targetSpeed = BirdMath.lerp(minSp, maxSp, 0.45) * v.modes.soar.speedMul;
+        } else if (mode == Mode.SWOOP) {
+            targetSpeed = BirdMath.lerp(minSp, maxSp, 0.75) * v.modes.dive.speedMul;
         } else {
             targetSpeed = BirdMath.lerp(minSp, maxSp, 0.65);
         }
@@ -623,15 +597,15 @@ public class ClientBird extends EntityLivingBase {
 
     private double computeTargetY(World world) {
         double ground = getGroundY(world, pos.x, pos.z);
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
+        SpeciesProfile v = species.profile(BirdTime.isDay(world));
 
-        double band = BirdMath.lerp(v.preferredAboveGround() - 20, v.preferredAboveGround() + 20, pseudoNoise01(world));
-        double desiredAbove = MathHelper.clamp(band, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
+        double band = BirdMath.lerp(v.flight.preferredAltitude - 20, v.flight.preferredAltitude + 20, pseudoNoise01(world));
+        double desiredAbove = MathHelper.clamp(band, v.flight.altitude[0], v.flight.altitude[1]);
 
         if (BirdEnvironment.isStorm(world)) desiredAbove *= 0.70;
         else if (BirdEnvironment.isRain(world)) desiredAbove *= 0.85;
 
-        desiredAbove = MathHelper.clamp(desiredAbove, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
+        desiredAbove = MathHelper.clamp(desiredAbove, v.flight.altitude[0], v.flight.altitude[1]);
         return ground + desiredAbove;
     }
 
@@ -658,15 +632,16 @@ public class ClientBird extends EntityLivingBase {
         return ((x & 0xFFFFL) / (double) 0xFFFFL);
     }
 
-    private void tryPlayCall(World world, long now, BirdSpecies.BirdSpeciesView v) {
+    private void tryPlayCall(World world, long now, SpeciesProfile v) {
         if (world == null || v == null || species == null) return;
-        if (!v.soundsEnabled()) return;
+        if (!v.sound.enabled) return;
         if (species.soundKey == null || species.soundKey.isEmpty()) return;
 
         BirdCallType type = (flockId != 0L) ? BirdCallType.FLOCK : BirdCallType.SINGLE;
         if (!BirdSoundSystem.hasSounds(species.soundKey, type)) return;
 
-        BirdSpecies.SoundView sv = v.sound(type);
+        SpeciesProfile.Call sv = (type == BirdCallType.FLOCK) ? v.sound.flock : v.sound.single;
+        SpeciesProfile.AntiSpam spam = v.sound.antiSpam;
         boolean isDay = BirdTime.isDay(world);
         double soundMul = BirdEnvironment.soundMultiplier(world, species, isDay);
 
@@ -675,8 +650,8 @@ public class ClientBird extends EntityLivingBase {
             return;
         }
 
-        if (species.soundSpam != null && species.soundSpam.callCooldownTicks > 0) {
-            if (now - lastCallWorldTick < species.soundSpam.callCooldownTicks) {
+        if (spam.cooldownTicks() > 0) {
+            if (now - lastCallWorldTick < spam.cooldownTicks()) {
                 scheduleNextCall(world, now, sv, soundMul, false);
                 return;
             }
@@ -689,19 +664,19 @@ public class ClientBird extends EntityLivingBase {
 
         if (now < nextCallWorldTick) return;
 
-        float vol = (float) (sv.soundVolume() * BirdConfig.masterBirdVolume * soundMul);
+        float vol = (float) (sv.volume * BirdConfig.masterBirdVolume * soundMul);
         if (vol > (float) BirdConfig.masterBirdVolumeClamp) vol = (float) BirdConfig.masterBirdVolumeClamp;
         if (vol < 0f) vol = 0f;
 
-        float pit = (float) (sv.soundPitch() * callPitchMul);
-        double var = sv.soundPitchVariation();
+        float pit = (float) (sv.pitch * callPitchMul);
+        double var = sv.pitchVariation;
         if (var > 0.0) {
             double jitter = (rng.nextDouble() * 2.0 - 1.0) * var;
             pit = (float) (pit * (1.0 + jitter));
         }
         pit = (float) Math.max(0.5, Math.min(2.0, pit));
 
-        float maxDist = (float) sv.soundMaxDistance();
+        float maxDist = (float) sv.maxDistance;
         float distNow = distanceToPlayer(this.pos);
 
         if (distNow >= maxDist) {
@@ -709,12 +684,9 @@ public class ClientBird extends EntityLivingBase {
             return;
         }
 
-        if (species.soundSpam != null) {
-            boolean ok = BirdCallLimiter.allowCall(species.soundKey, now, this.pos, species.soundSpam);
-            if (!ok) {
-                scheduleNextCall(world, now + Math.max(20, species.soundSpam.callCooldownTicks), sv, soundMul, false);
-                return;
-            }
+        if (!BirdCallLimiter.allowCall(species.soundKey, now, this.pos, spam)) {
+            scheduleNextCall(world, now + Math.max(20, spam.cooldownTicks()), sv, soundMul, false);
+            return;
         }
 
         ResourceLocation rl = BirdSoundSystem.getCallEvent(species.soundKey, type);
@@ -746,8 +718,8 @@ public class ClientBird extends EntityLivingBase {
             if (g > gMax) gMax = g;
         }
 
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
-        return gMax + v.minAltitudeAboveGround();
+        SpeciesProfile v = species.profile(BirdTime.isDay(world));
+        return gMax + v.flight.altitude[0];
     }
 
     private double computeRequiredMinYAt(World world, Vec3d atPos) {
@@ -765,8 +737,8 @@ public class ClientBird extends EntityLivingBase {
             if (g > gMax) gMax = g;
         }
 
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
-        return gMax + v.minAltitudeAboveGround();
+        SpeciesProfile v = species.profile(BirdTime.isDay(world));
+        return gMax + v.flight.altitude[0];
     }
 
     public enum Mode {

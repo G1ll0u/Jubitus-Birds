@@ -3,6 +3,7 @@ package com.jubitus.birds.gui;
 import com.jubitus.birds.render.BirdSilhouetteCache;
 import com.jubitus.birds.render.LoftedBirdMesh;
 import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -15,12 +16,12 @@ public final class GuiBirdPreviewRenderer {
     }
 
     public static boolean drawSilhouetteTurntable(ResourceLocation tex,
-                                                  BirdSpecies.SilhouetteSettings sil,
+                                                  SpeciesProfile.Silhouette sil,
                                                   int centerX, int centerY,
                                                   int sizePx,
                                                   float yawDeg) {
         if (tex == null) return false;
-        if (sil == null) sil = new BirdSpecies.SilhouetteSettings();
+        if (sil == null) sil = new SpeciesProfile.Silhouette();
 
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null) return false;

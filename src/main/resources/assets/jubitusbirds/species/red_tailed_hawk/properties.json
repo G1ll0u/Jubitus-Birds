@@ -1,149 +1,107 @@
 {
+  "formatVersion": 2,
   "name": "Red-tailed Hawk",
-  "enabled": true,
-  "spawnWeight": 0.35,
-  "birdsPerCellMax": 1,
-  "flockChancePerCell": 0.08,
-  "flockMin": 1,
-  "flockMax": 3,
-  "bigFlockChanceDay": 0.0,
-  "bigFlockChanceNight": 0.0,
-  "bigFlockMin": 3,
-  "bigFlockMax": 4,
-  "biomeWhitelist": [],
-  "biomeBlacklist": [],
-  "biomeRules": {
-    "temperatureMin": null,
-    "temperatureMax": null,
-    "temperatureCategoryWhitelist": [
-      "MEDIUM",
-      "WARM",
-      "COLD"
-    ],
-    "requiresRain": null,
-    "requiresSnow": null,
-    "requiresOceanic": null,
-    "biomeManagerTypeWhitelist": [],
-    "biomeDictionaryWhitelist": [
-      "PLAINS",
-      "HILLS",
-      "FOREST",
-      "SPARSE",
-      "MOUNTAIN"
-    ],
-    "biomeDictionaryBlacklist": [
-      "NETHER",
-      "END",
-      "VOID",
-      "JUNGLE",
-      "SWAMP",
-      "OCEAN",
-      "WATER"
-    ]
-  },
-  "canSpawnAtDay": true,
-  "canSpawnAtNight": false,
+  "enabled": false,
   "spawning": {
-    "maxAroundPlayer": 3,
-    "cooldownAfterSpawnTicks": 700,
-    "minSpawnDistanceFromPlayer": 200.0,
-    "maxSpawnDistanceFromPlayer": 500.0,
-    "requiresSkyVisible": true,
-    "minY": 70,
-    "maxY": 255
+    "weight": 0.35,
+    "maxAround": 3,
+    "cooldown": 35,
+    "singlesMax": 1,
+    "flockChance": 0.08,
+    "flockSize": [1, 3],
+    "bigFlockChance": 0.0,
+    "bigFlockSize": [3, 4],
+    "heightRange": [70, 255],
+    "needsSky": true
   },
-  "day": {
-    "spawnMul": 1.0,
-    "soundMul": 0.9
+  "biomes": {
+    "names": [],
+    "excludeNames": [],
+    "types": ["PLAINS", "HILLS", "FOREST", "SPARSE", "MOUNTAIN"],
+    "excludeTypes": ["NETHER", "END", "VOID", "JUNGLE", "SWAMP", "OCEAN", "WATER"],
+    "temperatureCategories": ["MEDIUM", "WARM", "COLD"],
+    "biomeManagerTypes": []
   },
-  "night": {
-    "spawnMul": 0.0,
-    "soundMul": 0.0
+  "flight": {
+    "speed": [7.6, 14],
+    "turnRate": 68,
+    "wobble": 0.02,
+    "altitude": [40, 140],
+    "preferredAltitude": 85.0,
+    "altitudeResponse": 0.0034
   },
-  "rainSpawnMul": 0.2,
-  "stormSpawnMul": 0.07,
-  "rainSoundMul": 0.3,
-  "stormSoundMul": 0.18,
-  "minSpeed": 0.38,
-  "maxSpeed": 0.7,
-  "maxTurnDegPerTick": 3.4,
-  "noiseStrength": 0.02,
-  "minAltitudeAboveGround": 40.0,
-  "maxAltitudeAboveGround": 140.0,
-  "preferredAboveGround": 85.0,
-  "verticalAdjustStrength": 0.0034,
-  "glideMinTicks": 60,
-  "glideMaxTicks": 140,
-  "circleMinTicks": 80,
-  "circleMaxTicks": 220,
-  "circleRadiusMin": 16.0,
-  "circleRadiusMax": 64.0,
-  "patternWeightGlide": 0.5,
-  "patternWeightCircle": 0.5,
+  "modes": {
+    "glide": {
+      "weight": 0.5,
+      "duration": [3, 7]
+    },
+    "circle": {
+      "weight": 0.5,
+      "duration": [4, 11],
+      "radius": [16, 64]
+    },
+    "soar": {
+      "weight": 0.28,
+      "duration": [5, 16],
+      "radius": [30, 120],
+      "climbRate": 1
+    },
+    "dive": {
+      "weight": 0.12,
+      "duration": [2.5, 3.25],
+      "speedMul": 1.5,
+      "minAltitude": 24.0
+    }
+  },
+  "render": {
+    "scale": 0.7,
+    "flapAmplitude": 0.05,
+    "flapRate": 0.7003
+  },
   "flocking": {
     "neighborRadius": 56.0,
     "separationRadius": 9.0,
-    "cohesionWeight": 0.9,
-    "alignmentWeight": 0.9,
-    "separationWeight": 0.7,
+    "cohesion": 0.9,
+    "alignment": 0.9,
+    "separation": 0.7,
     "maxForce": 0.085
   },
-  "movement": {
-    "modeWeights": {
-      "GLIDE": 0.4,
-      "CIRCLE": 0.2,
-      "SOAR": 0.28,
-      "DIVE": 0.12
+  "sound": {
+    "enabled": true,
+    "single": {
+      "pitch": 0.9,
+      "volume": 0.85,
+      "interval": 39,
+      "randomness": 0.55,
+      "maxDistance": 200.0,
+      "pitchVariation": 0.03
     },
-    "soar": {
-      "thermalStrength": 0.06,
-      "circleRadiusMin": 30.0,
-      "circleRadiusMax": 120.0,
-      "climbRate": 0.05,
-      "maxTicks": 320
+    "flock": {
+      "pitch": 0.9,
+      "volume": 0.75,
+      "interval": 41,
+      "randomness": 0.6,
+      "maxDistance": 220.0,
+      "pitchVariation": 0.03
     },
-    "dive": {
-      "diveChance": 0.2,
-      "diveSpeedMul": 1.5,
-      "pullUpHeight": 24.0,
-      "maxTicks": 65
+    "antiSpam": {
+      "maxCalls": 1,
+      "radius": 110.0,
+      "cooldown": 10
     }
   },
+  "weather": {
+    "rainSpawn": 0.2,
+    "stormSpawn": 0.07,
+    "rainSound": 0.3,
+    "stormSound": 0.18
+  },
   "variation": {
-    "scaleJitter": 0.05,
-    "speedJitter": 0.08,
-    "flapAmpJitter": 0.14,
-    "flapSpeedJitter": 0.12,
-    "callPitchJitter": 0.04
-  },
-  "scale": 0.7,
-  "flapAmplitude": 0.05,
-  "flapSpeed": 0.22,
-  "soundsEnabled": true,
-  "soundSingle": {
-    "soundPitch": 0.9,
-    "soundVolume": 0.85,
-    "soundBaseIntervalTicks": 780,
-    "soundRandomness": 0.55,
-    "soundMaxDistance": 200.0,
-    "soundFadeStart": 60.0,
-    "soundFadePower": 1.9,
-    "soundPitchVariation": 0.03
-  },
-  "soundFlock": {
-    "soundPitch": 0.9,
-    "soundVolume": 0.75,
-    "soundBaseIntervalTicks": 820,
-    "soundRandomness": 0.6,
-    "soundMaxDistance": 220.0,
-    "soundFadeStart": 70.0,
-    "soundFadePower": 2.0,
-    "soundPitchVariation": 0.03
-  },
-  "soundAntiSpam": {
-    "maxCallsPerRadius": 1,
-    "callRadiusBlocks": 110.0,
-    "callCooldownTicks": 200
+    "scale": 0.05,
+    "speed": 0.08,
+    "flapAmplitude": 0.14,
+    "flapRate": 0.12,
+    "callPitch": 0.04
   },
   "silhouette": {
     "alphaThreshold": 12,
@@ -154,5 +112,19 @@
     "coreWidthFact": 0.4,
     "coreThickFact": 0.8,
     "ringCount": 7
+  },
+  "day": {
+    "activity": {
+      "sound": 0.9
+    }
+  },
+  "night": {
+    "activity": {
+      "spawn": 0,
+      "sound": 0
+    },
+    "spawning": {
+      "bigFlockChance": 0.0
+    }
   }
 }
