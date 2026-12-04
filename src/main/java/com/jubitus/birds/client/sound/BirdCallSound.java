@@ -1,6 +1,5 @@
 package com.jubitus.birds.client.sound;
 
-import com.jubitus.birds.client.ClientBird;
 import com.jubitus.birds.client.config.BirdConfig;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -24,10 +23,10 @@ public final class BirdCallSound {
     private BirdCallSound() {
     }
 
-    public static ISound build(ClientBird bird, World world, SoundEvent event, float volume, float pitch) {
-        double bx = bird.pos.x;
-        double by = bird.pos.y;
-        double bz = bird.pos.z;
+    public static ISound build(Vec3d pos, World world, SoundEvent event, float volume, float pitch) {
+        double bx = pos.x;
+        double by = pos.y;
+        double bz = pos.z;
 
         float finalVolume = volume;
         float finalPitch = pitch;

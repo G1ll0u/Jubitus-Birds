@@ -739,7 +739,7 @@ public class ClientBird extends EntityLivingBase {
         ResourceLocation rl = BirdSoundSystem.getCallEvent(species.soundKey, type);
         SoundEvent evt = BirdSoundSystem.getOrCreateEvent(rl);
 
-        ISound sound = BirdCallSound.build(this, world, evt, vol, pit);
+        ISound sound = BirdCallSound.build(this.pos, world, evt, vol, pit);
         BirdSoundSystem.playCallIfAllowed(getId(), flockId, type, sound);
 
         lastCallWorldTick = now;
