@@ -11,6 +11,7 @@ import net.minecraft.util.SoundEvent;
 import net.minecraftforge.fml.common.Loader;
 
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -25,6 +26,7 @@ public class BirdSoundSystem {
      * One species -> two pools (single + flock)
      */
     private static final Map<String, SpeciesPools> SPECIES_SOUNDS = new LinkedHashMap<>();
+    private static final Map<String, Path> FILES_BY_RESOURCE = new ConcurrentHashMap<>();
     /**
      * Active call sounds by bird id
      */
@@ -117,26 +119,28 @@ public class BirdSoundSystem {
     }
 
     /**
-     * Backward-compat helper (treat as SINGLE).
+     * Called by BirdSpeciesLoader while loading species: sound name (lower case, as sounds.json and
+     * ResourceLocation need it) -> the real file on disk, whatever its case.
      */
-    public static void setSpeciesSounds(String soundKey, List<String> soundNamesNoExt) {
-        setSpeciesSounds(soundKey, BirdCallType.SINGLE, soundNamesNoExt);
+    public static void setSpeciesSounds(String soundKey, BirdCallType type, Map<String, Path> files) {
+        String key = safe(soundKey);
+        SpeciesPools pools = SPECIES_SOUNDS.computeIfAbsent(key, k -> new SpeciesPools());
+        List<String> names = new ArrayList<>(files.keySet());
+        if (type == BirdCallType.FLOCK) pools.flock = names;
+        else pools.single = names;
+        for (Map.Entry<String, Path> e : files.entrySet()) {
+            FILES_BY_RESOURCE.put(resourcePath(key, type, e.getKey()), e.getValue());
+        }
     }
 
-    /**
-     * Called by BirdSpeciesLoader while loading species.
-     */
-    public static void setSpeciesSounds(String soundKey, BirdCallType type, List<String> soundNamesNoExt) {
-        String key = safe(soundKey);
-        if (soundNamesNoExt == null) soundNamesNoExt = Collections.emptyList();
+    /** Path inside the jubitusbirds domain that SoundManager asks the resource pack for. */
+    private static String resourcePath(String speciesKey, BirdCallType type, String soundName) {
+        return "sounds/species/" + speciesKey + "/" + type.soundsSubdir + "/" + soundName + ".ogg";
+    }
 
-        SpeciesPools pools = SPECIES_SOUNDS.computeIfAbsent(key, k -> new SpeciesPools());
-
-        if (type == BirdCallType.FLOCK) {
-            pools.flock = new ArrayList<>(soundNamesNoExt);
-        } else {
-            pools.single = new ArrayList<>(soundNamesNoExt);
-        }
+    /** The real .ogg file behind a requested resource path, or null. */
+    public static Path fileForResource(String resourcePath) {
+        return FILES_BY_RESOURCE.get(resourcePath);
     }
 
     private static String safe(String s) {
@@ -149,6 +153,7 @@ public class BirdSoundSystem {
      */
     public static void clearAllSpeciesSounds() {
         SPECIES_SOUNDS.clear();
+        FILES_BY_RESOURCE.clear();
     }
 
     /**

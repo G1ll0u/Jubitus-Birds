@@ -21,9 +21,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Stream;
 
 public class BirdSpeciesLoader {
 
@@ -81,8 +82,8 @@ public class BirdSpeciesLoader {
                 Path singleDir = speciesDir.resolve("sounds_single");
                 Path flockDir = speciesDir.resolve("sounds_flock");
 
-                List<String> singleSounds = loadSoundsForPool(soundKey, "single", singleDir);
-                List<String> flockSounds = loadSoundsForPool(soundKey, "flock", flockDir);
+                Map<String, Path> singleSounds = loadSoundsForPool(soundKey, "single", singleDir);
+                Map<String, Path> flockSounds = loadSoundsForPool(soundKey, "flock", flockDir);
 
                 BirdSoundSystem.setSpeciesSounds(soundKey, BirdCallType.SINGLE, singleSounds);
                 BirdSoundSystem.setSpeciesSounds(soundKey, BirdCallType.FLOCK, flockSounds);
@@ -183,40 +184,32 @@ public class BirdSpeciesLoader {
         return ok;
     }
 
-    private static List<String> loadSoundsForPool(String speciesKey, String poolName, Path soundDir) {
-        List<String> out = new ArrayList<>();
-        try {
-            if (!Files.isDirectory(soundDir)) return out;
+    private static Map<String, Path> loadSoundsForPool(String speciesKey, String poolName, Path soundDir) {
+        Map<String, Path> out = new LinkedHashMap<>();
+        if (!Files.isDirectory(soundDir)) return out;
 
-            Files.list(soundDir).forEach(p -> {
+        try (Stream<Path> files = Files.list(soundDir)) {
+            files.sorted().forEach(p -> {
                 String n = p.getFileName().toString();
-                String lower = n.toLowerCase(Locale.ROOT);
-                if (!lower.endsWith(".ogg")) return;
+                if (!n.toLowerCase(Locale.ROOT).endsWith(".ogg")) return;
 
                 String codec = detectOggCodec(p);
-
                 if (!"vorbis".equals(codec)) {
-                    long size = -1;
-                    try {
-                        size = Files.size(p);
-                    } catch (IOException ignored) {
-                    }
-                    JubitusBirds.LOGGER.error("[JubitusBirds] Skipping {} sound for species='{}' file={} (codec={}, {} bytes). Minecraft 1.12 needs VORBIS.",
-                            poolName, speciesKey, p.toAbsolutePath(), codec, size);
+                    JubitusBirds.LOGGER.error("[JubitusBirds] Skipping {} sound for species='{}' file={} (codec={}). Minecraft 1.12 needs VORBIS.",
+                            poolName, speciesKey, p.toAbsolutePath(), codec);
                     return;
                 }
 
-                // sound name in sounds.json must NOT include ".ogg"
-                String noExt = n.substring(0, n.length() - 4);
-                noExt = noExt.replaceAll("[^a-zA-Z0-9_\\-\\.]", "_");
-                out.add(noExt);
+                // sounds.json names go through ResourceLocation, which lower-cases them
+                String name = n.substring(0, n.length() - 4).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_\\-.]", "_");
+                if (out.putIfAbsent(name, p) != null) {
+                    JubitusBirds.LOGGER.warn("[JubitusBirds] Skipping {}: same name as {} once lower-cased.", p, out.get(name));
+                }
             });
-
-        } catch (Exception e) {
+        } catch (IOException e) {
             JubitusBirds.LOGGER.warn("[JubitusBirds] Error reading {} sounds for speciesKey='{}' dir={} err={}",
                     poolName, speciesKey, soundDir.toAbsolutePath(), e.getMessage());
         }
-
         return out;
     }
 
