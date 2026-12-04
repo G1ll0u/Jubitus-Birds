@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: plan written, awaiting the user's validation. No source file changed yet.
+**Status (2026-12-04)**: validated by the user; phase 0 done.
 
 ## Goal
 
@@ -76,18 +76,18 @@ tick per bird; `BirdSilhouetteCache.getOrBuild` copies and hashes settings every
 
 ## Phases (ordered by gain / risk)
 
-### Phase 0 — Probe and docs — status: todo
+### Phase 0 — Probe and docs — status: done
 
 - 0.1 Debug probe: a client command printing live birds (ticked), queued birds (in the spawn queue), per-species counts,
-  caps, and the day flag vs the real time of day. Confirms B1 and B3 before anything is rewritten. Name decided at the phase
-  (proposal: fold the three commands into `/jubitusbirds reload|playsound|debug`).
+  caps, and the day flag vs the real time of day. Confirms B1 and B3 before anything is rewritten. Decided (user): one
+  command `/jubitusbirds reload|playsound|debug`, old names removed. `playsound` no longer builds a dummy bird (fixes B10).
 - 0.2 Root `CLAUDE.md` rewritten from the code (wrong lines above removed); memory `project_overview` deleted (duplicates
   `CLAUDE.md`).
 Visible: the new command.
 
 ### Phase 1 — Independent bug fixes — status: todo
 
-One commit per fix: B1 (one `BirdTime.isDay(world)` from the world time, used everywhere), B9, B10, B11.
+One commit per fix: B1 (one `BirdTime.isDay(world)` from the sun position only, weather stays in the weather multipliers), B9, B11.
 Visible: day/night now switches live.
 
 ### Phase 2 — Dead code — status: todo
