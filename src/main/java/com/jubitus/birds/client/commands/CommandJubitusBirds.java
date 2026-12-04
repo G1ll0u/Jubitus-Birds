@@ -7,6 +7,7 @@ import com.jubitus.birds.client.config.BirdConfig;
 import com.jubitus.birds.client.sound.BirdCallSound;
 import com.jubitus.birds.client.sound.BirdCallType;
 import com.jubitus.birds.client.sound.BirdSoundSystem;
+import com.jubitus.birds.client.util.BirdTime;
 import com.jubitus.birds.species.BirdSpecies;
 import com.jubitus.birds.species.BirdSpeciesLoader;
 import com.jubitus.birds.species.BirdSpeciesRegistry;
@@ -110,7 +111,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.debug.totals",
                 live, queued, BirdConfig.softTargetBirdsAroundPlayer, BirdConfig.maxBirdsAroundPlayer));
         sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.debug.time",
-                world.getWorldTime() % 24000L, String.valueOf(world.isDaytime())));
+                world.getWorldTime() % 24000L, String.valueOf(BirdTime.isDay(world))));
         for (Map.Entry<String, int[]> e : bySpecies.entrySet()) {
             sender.sendMessage(new TextComponentString("  " + e.getKey() + ": " + e.getValue()[0] + " / " + e.getValue()[1]
                     + capSuffix(e.getKey())));

@@ -13,7 +13,7 @@ public class FlockSpawner {
                                             int cellX, int cellZ, int radiusCells,
                                             BirdSpawnController controller) {
 
-        boolean isDay = world.isDaytime();
+        boolean isDay = BirdTime.isDay(world);
         long now = world.getTotalWorldTime();
         SpawnResult result = new SpawnResult();
 
@@ -253,7 +253,7 @@ public class FlockSpawner {
     }
 
     private static int chooseFlockSize(net.minecraft.world.World world, java.util.Random rng, BirdSpecies species) {
-        boolean day = world.isDaytime();
+        boolean day = BirdTime.isDay(world);
         double bigChance = day ? species.bigFlockChanceDay : species.bigFlockChanceNight;
 
         if (rng.nextDouble() < bigChance) {

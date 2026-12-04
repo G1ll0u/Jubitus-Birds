@@ -9,6 +9,7 @@ import net.minecraft.client.audio.ISound;
 import com.jubitus.birds.client.util.BirdEnvironment;
 import com.jubitus.birds.client.util.BirdOrientation;
 import com.jubitus.birds.client.util.BirdSteering;
+import com.jubitus.birds.client.util.BirdTime;
 import com.jubitus.birds.client.util.FlockingRules;
 import com.jubitus.birds.species.BirdSpecies;
 import net.minecraft.entity.EntityLiving;
@@ -117,7 +118,7 @@ public class ClientBird extends EntityLivingBase {
 
         pickNewMode(world, true);
 
-        boolean isDay = world.isDaytime();
+        boolean isDay = BirdTime.isDay(world);
         BirdSpecies.BirdSpeciesView v = species.viewForTime(isDay);
         BirdSpecies.SoundView sv = v.sound(BirdCallType.SINGLE);
         double soundMul = BirdEnvironment.soundMultiplier(world, species, isDay);
@@ -178,13 +179,13 @@ public class ClientBird extends EntityLivingBase {
 
         if ((r -= Math.max(0.0, wG)) < 0.0) {
             mode = Mode.GLIDE;
-            BirdSpecies.BirdSpeciesView v = species.viewForTime(world.isDaytime());
+            BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
             modeTicksLeft = randInt(v.glideMinTicks(), v.glideMaxTicks());
             modeTicksTotal = modeTicksLeft;
             pickGlideWaypoint(world);
         } else if ((r -= Math.max(0.0, wC)) < 0.0) {
             mode = Mode.CIRCLE;
-            BirdSpecies.BirdSpeciesView v = species.viewForTime(world.isDaytime());
+            BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
             modeTicksLeft = randInt(v.circleMinTicks(), v.circleMaxTicks());
             modeTicksTotal = modeTicksLeft;
 
@@ -216,7 +217,7 @@ public class ClientBird extends EntityLivingBase {
 
         if (first) {
             double gy = getGroundY(world, pos.x, pos.z);
-            BirdSpecies.BirdSpeciesView v = species.viewForTime(world.isDaytime());
+            BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
             double minY = gy + v.minAltitudeAboveGround();
             if (pos.y < minY) {
                 pos = new Vec3d(pos.x, minY, pos.z);
@@ -262,7 +263,7 @@ public class ClientBird extends EntityLivingBase {
         double wz = pos.z + Math.sin(ang) * dist;
 
         double gy = getGroundY(world, wx, wz);
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(world.isDaytime());
+        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
 
         double targetAbove = lerp(v.preferredAboveGround() - 15.0, v.preferredAboveGround() + 15.0, rng.nextDouble());
         double desiredAbove = clamp(targetAbove, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
@@ -286,7 +287,7 @@ public class ClientBird extends EntityLivingBase {
         double wz = pos.z + Math.sin(ang) * dist;
 
         double gy = getGroundY(world, wx, wz);
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(world.isDaytime());
+        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
 
         double lowBand = Math.max(v.minAltitudeAboveGround(), v.preferredAboveGround() * 0.6);
         double desiredAbove = clamp(lowBand, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
@@ -454,7 +455,7 @@ public class ClientBird extends EntityLivingBase {
     private void tickBird(World world, Vec3d flockForward, List<ClientBird> neighbors) {
         if (world == null || species == null) return;
 
-        boolean isDay = world.isDaytime();
+        boolean isDay = BirdTime.isDay(world);
         BirdSpecies.BirdSpeciesView v = species.viewForTime(isDay);
 
         if (modeTicksLeft-- <= 0) {
@@ -642,7 +643,7 @@ public class ClientBird extends EntityLivingBase {
 
     private double computeTargetY(World world) {
         double ground = getGroundY(world, pos.x, pos.z);
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(world.isDaytime());
+        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
 
         double band = lerp(v.preferredAboveGround() - 20, v.preferredAboveGround() + 20, pseudoNoise01(world));
         double desiredAbove = clamp(band, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
@@ -686,7 +687,7 @@ public class ClientBird extends EntityLivingBase {
         if (!BirdSoundSystem.hasSounds(species.soundKey, type)) return;
 
         BirdSpecies.SoundView sv = v.sound(type);
-        boolean isDay = world.isDaytime();
+        boolean isDay = BirdTime.isDay(world);
         double soundMul = BirdEnvironment.soundMultiplier(world, species, isDay);
 
         if (soundMul <= 0.0001) {
@@ -765,7 +766,7 @@ public class ClientBird extends EntityLivingBase {
             if (g > gMax) gMax = g;
         }
 
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(world.isDaytime());
+        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
         return gMax + v.minAltitudeAboveGround();
     }
 
@@ -784,7 +785,7 @@ public class ClientBird extends EntityLivingBase {
             if (g > gMax) gMax = g;
         }
 
-        BirdSpecies.BirdSpeciesView v = species.viewForTime(world.isDaytime());
+        BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
         return gMax + v.minAltitudeAboveGround();
     }
 
