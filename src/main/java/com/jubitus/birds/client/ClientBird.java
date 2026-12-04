@@ -60,10 +60,6 @@ public class ClientBird extends EntityLivingBase {
 
     public long flockId = 0L;
 
-    public float prevYaw;
-    public float prevPitch;
-    public float prevRoll;
-
     public float rollDeg;
     public float prevRollDeg;
 
@@ -316,11 +312,6 @@ public class ClientBird extends EntityLivingBase {
     }
 
     @Override
-    protected void entityInit() {
-        super.entityInit();
-    }
-
-    @Override
     public void onUpdate() {
         if (this.world == null || !this.world.isRemote) {
             this.setDead();
@@ -336,9 +327,6 @@ public class ClientBird extends EntityLivingBase {
 
         this.prevRotationYaw = this.rotationYaw;
         this.prevRotationPitch = this.rotationPitch;
-        this.prevYaw = this.rotationYaw;
-        this.prevPitch = this.rotationPitch;
-        this.prevRoll = this.rollDeg;
         this.prevRollDeg = this.rollDeg;
 
         this.prevPos = this.pos;

@@ -258,16 +258,6 @@ public class BirdSoundSystem {
     }
 
     /**
-     * Debug: sounds list for key+type.
-     */
-    public static java.util.List<String> getSoundsForSpecies(String soundKey, BirdCallType type) {
-        SpeciesPools pools = SPECIES_SOUNDS.get(safe(soundKey));
-        if (pools == null) return java.util.Collections.emptyList();
-        java.util.List<String> l = (type == BirdCallType.FLOCK) ? pools.flock : pools.single;
-        return (l != null) ? l : java.util.Collections.emptyList();
-    }
-
-    /**
      * Attempt to start a call sound for a bird (respects global throttle).
      * Adds a tiny per-flock start spacing so big flocks don’t “machine-gun” together.
      */

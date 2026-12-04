@@ -25,35 +25,6 @@ public class BirdSpeciesRegistry {
     }
 
 
-    public static BirdSpecies pickForBiome(Biome biome, Random rng, boolean isDay) {
-        if (biome == null) return null;
-
-        String biomeId = (biome.getRegistryName() != null) ? biome.getRegistryName().toString() : "";
-
-        List<BirdSpecies> allowed = new ArrayList<>();
-        double totalW = 0.0;
-
-        for (BirdSpecies s : BY_NAME.values()) {
-            if (s == null || !s.enabled) continue;
-            if (!isBiomeAllowed(s, biome)) continue;
-            if (s.spawnWeight <= 0) continue;
-            if (isDay && !s.canSpawnAtDay) continue;
-            if (!isDay && !s.canSpawnAtNight) continue;
-
-            allowed.add(s);
-            totalW += s.spawnWeight;
-        }
-
-        if (allowed.isEmpty()) return null;
-
-        double roll = rng.nextDouble() * totalW;
-        for (BirdSpecies s : allowed) {
-            roll -= s.spawnWeight;
-            if (roll <= 0) return s;
-        }
-        return allowed.get(allowed.size() - 1);
-    }
-
     private static boolean isBiomeAllowed(BirdSpecies s, Biome biome) {
         if (biome == null) return false;
 
@@ -105,10 +76,6 @@ public class BirdSpeciesRegistry {
         if (r.resolvedBiomeManagerTypes != null && !r.resolvedBiomeManagerTypes.isEmpty()) {
             boolean ok = false;
             for (BiomeManager.BiomeType t : r.resolvedBiomeManagerTypes) {
-                // This checks membership in that biome type list
-                if (BiomeManager.isTypeListModded(t)) {
-                    // Even if modded, BiomeManager still maintains the list
-                }
                 if (BiomeManager.getBiomes(t).stream().anyMatch(e -> e.biome == biome)) {
                     ok = true;
                     break;

@@ -258,17 +258,4 @@ public final class LoftedBirdMesh {
             this.v = v;
         }
     }
-
-    public static class Profile {
-        public final float[] zT;   // 0 tail .. 1 head
-        public final float[] wMul; // width multipliers per ring
-        public final float[] tMul; // thickness multipliers per ring
-
-        public Profile(float[] zT, float[] wMul, float[] tMul) {
-            this.zT = zT;
-            this.wMul = wMul;
-            this.tMul = tMul;
-        }
-    }
-
 }

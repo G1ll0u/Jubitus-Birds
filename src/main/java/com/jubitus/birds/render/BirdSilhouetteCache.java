@@ -25,14 +25,6 @@ public final class BirdSilhouetteCache {
         SOURCE_IMG.clear();
     }
 
-    /**
-     * Fast lookup. Returns null if not built.
-     */
-    public static Shape get(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings) {
-        if (tex == null || settings == null) return null;
-        return CACHE.get(new Key(tex, settings.stableHash()));
-    }
-
     public static LoftedBirdMesh.SilhouetteProfile getOuterLod(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings, int rings) {
         Shape s = getOrBuild(tex, settings);
         if (s == null || s.outer == null) return null;

@@ -3,8 +3,8 @@ package com.jubitus.birds.client.sound;
 import java.util.Locale;
 
 public enum BirdCallType {
-    SINGLE("single", "call_single", "sounds_single"),
-    FLOCK("flock", "call_flock", "sounds_flock");
+    SINGLE("single", "call_single"),
+    FLOCK("flock", "call_flock");
 
     /**
      * Subfolder used inside the sounds path: sounds/species/<species>/<subdir>/<file>.ogg
@@ -16,15 +16,9 @@ public enum BirdCallType {
      */
     public final String eventSuffix;
 
-    /**
-     * Config root folder: config/jubitusbirds/species/<configRoot>/<species>/<file>.ogg
-     */
-    public final String configRootFolder;
-
-    BirdCallType(String soundsSubdir, String eventSuffix, String configRootFolder) {
+    BirdCallType(String soundsSubdir, String eventSuffix) {
         this.soundsSubdir = soundsSubdir;
         this.eventSuffix = eventSuffix;
-        this.configRootFolder = configRootFolder;
     }
 
     /**

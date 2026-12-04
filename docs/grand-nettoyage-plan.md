@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phase 0 done.
+**Status (2026-12-04)**: validated by the user; phases 0–2 done.
 
 ## Goal
 
@@ -85,15 +85,19 @@ tick per bird; `BirdSilhouetteCache.getOrBuild` copies and hashes settings every
   `CLAUDE.md`).
 Visible: the new command.
 
-### Phase 1 — Independent bug fixes — status: todo
+### Phase 1 — Independent bug fixes — status: done
 
 One commit per fix: B1 (one `BirdTime.isDay(world)` from the sun position only, weather stays in the weather multipliers), B9, B11.
 Visible: day/night now switches live.
+Done: `client/util/BirdTime` (vanilla threshold, clear weather); sound files found through a name → file table filled by
+the loader; call limiter and flock call spacing also reset on world change (they kept world ticks from the old world).
 
-### Phase 2 — Dead code — status: todo
+### Phase 2 — Dead code — status: done
 
 Everything in "Dead code" except the species fields (phase 4) and config (phase 8). Old migrations removed.
 Visible: none.
+Done. Kept: `BirdManager.getAllBirdsForDebug` (now used by `/jubitusbirds debug`); the flock branch of
+`FlockSpawner.spawnBird` goes with the spawner in phase 6.
 
 ### Phase 3 — Feature packages — status: todo
 
