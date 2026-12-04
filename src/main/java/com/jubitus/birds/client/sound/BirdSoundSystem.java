@@ -346,6 +346,7 @@ public class BirdSoundSystem {
         }
 
         ACTIVE_BY_BIRD.clear();
+        LAST_FLOCK_START_TICK.clear();
     }
 
     public static void tickCleanup() {
