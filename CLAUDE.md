@@ -6,6 +6,8 @@ a PNG silhouette, flocking, per-species calls. Shared rules for all mods: `~/Ide
 **Ongoing**: `docs/grand-nettoyage-plan.md` (big cleanup, phase by phase). Read its status before structural work; the
 code map below will be rewritten at its end.
 
+Player-visible changes go into `docs/changelogs/<version>.md` (format of Travellers' `docs/release-notes/b0.7.5.md`).
+
 ## Facts that are easy to get wrong
 
 - Client only: `CommonProxy` is empty, birds are added with `WorldClient.addEntityToWorld` under negative ids, nothing
