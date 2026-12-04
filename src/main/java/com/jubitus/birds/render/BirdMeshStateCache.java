@@ -1,5 +1,7 @@
 package com.jubitus.birds.render;
 
+import com.jubitus.birds.util.BirdMath;
+
 import com.jubitus.birds.species.BirdSpecies;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -125,7 +127,7 @@ public final class BirdMeshStateCache {
 
     private static Ring ringFrom(LoftedBirdMesh.SilhouetteProfile p, int i, double halfW, double halfL, double baseThick) {
         double t = p.t[i];
-        double z = lerp(-halfL, halfL, t);
+        double z = BirdMath.lerp(-halfL, halfL, t);
 
         double uL = p.uMin[i];
         double uR = p.uMax[i];
@@ -204,9 +206,6 @@ public final class BirdMeshStateCache {
         buf.pos(x3, y3, z3).color(r3, g3, b3, a3).endVertex();
     }
 
-    private static double lerp(double a, double b, double t) {
-        return a + (b - a) * t;
-    }
 
     public static final class CompiledMesh {
         private final BufferBuilder.State outerState;

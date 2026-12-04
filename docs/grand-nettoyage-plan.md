@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phases 0–2 done.
+**Status (2026-12-04)**: validated by the user; phases 0–3 done.
 
 ## Goal
 
@@ -99,12 +99,15 @@ Visible: none.
 Done. Kept: `BirdManager.getAllBirdsForDebug` (now used by `/jubitusbirds debug`); the flock branch of
 `FlockSpawner.spawnBird` goes with the spawner in phase 6.
 
-### Phase 3 — Feature packages — status: todo
+### Phase 3 — Feature packages — status: done
 
 Pure moves. Proposed tree (root `com.jubitus.birds`): `flight/` (bird entity, steering, flocking, orientation),
 `spawn/` (manager lifecycle, spawner, budget, environment), `species/` (model, loader, biomes, migration), `sound/`,
 `render/`, `gui/`, `command/`, `util/` (one `BirdMath`: clamp, lerp, floorDiv). `client/util` disappears.
 Visible: none.
+Done as planned, plus `environment/` (`BirdTime`, `BirdEnvironment`); `BirdManager`, `FlockSpawner`, `BirdSpawnController`
+in `spawn/`; `SpatialHash`, `Flock` in `flight/`. Clamping uses `MathHelper.clamp`, grid cells `Math.floorDiv`;
+`util/BirdMath` only holds `lerp` and `clamp01`. `BirdSpecies`' NaN-safe clamps wait for phase 4.
 
 ### Phase 4 — Species format v2 — status: todo
 

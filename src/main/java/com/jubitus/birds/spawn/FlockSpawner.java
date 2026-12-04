@@ -1,5 +1,9 @@
 package com.jubitus.birds.spawn;
 
+import net.minecraft.util.math.MathHelper;
+
+import com.jubitus.birds.util.BirdMath;
+
 import com.jubitus.birds.environment.BirdEnvironment;
 import com.jubitus.birds.environment.BirdTime;
 import com.jubitus.birds.flight.BirdSteering;
@@ -52,18 +56,18 @@ public class FlockSpawner {
 
                 // NEW: intensity multiplier affects "whether this cell spawns" + "how many"
                 double intensity = BirdEnvironment.spawnMultiplier(world, species, isDay);
-                intensity = clamp(intensity, 0.0, 8.0);
+                intensity = MathHelper.clamp(intensity, 0.0, 8.0);
                 if (intensity <= 0.0001) continue;
 
                 // Chance gate for low intensity
-                double gateChance = clamp01(intensity);
+                double gateChance = BirdMath.clamp01(intensity);
                 if (rng.nextDouble() > gateChance) continue;
 
                 // Count multiplier: if > 1 -> more birds; if < 1 -> fewer
                 double countMul = Math.max(0.05, intensity);
 
                 // flock vs singles (scaled a bit by intensity)
-                double chance = clamp01(view.flockChancePerCell() * Math.min(1.0, countMul));
+                double chance = BirdMath.clamp01(view.flockChancePerCell() * Math.min(1.0, countMul));
                 boolean spawnFlock = rng.nextDouble() < chance;
 
                 boolean spawnedAny;
@@ -102,15 +106,7 @@ public class FlockSpawner {
         return x;
     }
 
-    private static double clamp(double v, double lo, double hi) {
-        if (v < lo) return lo;
-        if (v > hi) return hi;
-        return v;
-    }
 
-    private static double clamp01(double v) {
-        return Math.max(0.0, Math.min(1.0, v));
-    }
 
     private static boolean spawnOneFlock(net.minecraft.world.World world, net.minecraft.entity.player.EntityPlayer player, java.util.Random rng, long seed,
                                          SpawnResult out, BirdSpecies species, BirdSpecies.BirdSpeciesView view,
@@ -231,7 +227,7 @@ public class FlockSpawner {
         double sz = player.posZ + Math.sin(angle) * spawnDist;
 
         double ground = world.getHeight(new net.minecraft.util.math.BlockPos(sx, 0, sz)).getY();
-        double above = BirdSteering.lerp(view.minAltitudeAboveGround(), view.maxAltitudeAboveGround(), rng.nextDouble());
+        double above = BirdMath.lerp(view.minAltitudeAboveGround(), view.maxAltitudeAboveGround(), rng.nextDouble());
         double sy = ground + above;
 
         net.minecraft.util.math.Vec3d center = new net.minecraft.util.math.Vec3d(sx, sy, sz);
@@ -252,7 +248,7 @@ public class FlockSpawner {
         double sideAmt = (rng.nextDouble() - 0.5) * 1.2;
         s.baseDir = inward.add(side.scale(sideAmt)).normalize();
 
-        s.baseSpeed = BirdSteering.lerp(view.minSpeed(), view.maxSpeed(), rng.nextDouble());
+        s.baseSpeed = BirdMath.lerp(view.minSpeed(), view.maxSpeed(), rng.nextDouble());
         return s;
     }
 
@@ -314,7 +310,7 @@ public class FlockSpawner {
         net.minecraft.util.math.BlockPos bp = new net.minecraft.util.math.BlockPos(sx, 0, sz);
         double ground = world.getHeight(bp).getY();
 
-        double above = BirdSteering.lerp(view.minAltitudeAboveGround(), view.maxAltitudeAboveGround(), rng.nextDouble());
+        double above = BirdMath.lerp(view.minAltitudeAboveGround(), view.maxAltitudeAboveGround(), rng.nextDouble());
         double sy = ground + above;
 
         net.minecraft.util.math.Vec3d pos = new net.minecraft.util.math.Vec3d(sx, sy, sz);
@@ -339,7 +335,7 @@ public class FlockSpawner {
             dir = inward.add(side.scale(sideAmt)).normalize();
         }
 
-        double speed = BirdSteering.lerp(view.minSpeed(), view.maxSpeed(), rng.nextDouble());
+        double speed = BirdMath.lerp(view.minSpeed(), view.maxSpeed(), rng.nextDouble());
         ClientBird b = new ClientBird(world, species, birdId, pos, dir, speed);
         b.flockId = flockId;
         return b;

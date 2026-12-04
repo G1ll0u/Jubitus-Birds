@@ -36,11 +36,6 @@ public final class BirdCallLimiter {
         BY_SPECIES.clear();
     }
 
-    private static int floorDiv(int a, int b) {
-        int r = a / b;
-        if ((a ^ b) < 0 && (r * b != a)) r--;
-        return r;
-    }
 
     private static long pack(int x, int z) {
         return (((long) x) << 32) ^ (z & 0xFFFFFFFFL);
@@ -57,8 +52,8 @@ public final class BirdCallLimiter {
                 lastCleanupTick = now;
             }
 
-            int cx = floorDiv((int) Math.floor(pos.x), GRID);
-            int cz = floorDiv((int) Math.floor(pos.z), GRID);
+            int cx = Math.floorDiv((int) Math.floor(pos.x), GRID);
+            int cz = Math.floorDiv((int) Math.floor(pos.z), GRID);
             int rCells = (int) Math.ceil(radius / GRID);
 
             double r2 = radius * radius;

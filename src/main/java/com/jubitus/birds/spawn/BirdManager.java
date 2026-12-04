@@ -182,8 +182,8 @@ public class BirdManager {
         int cell = BirdConfig.spawnCellSize;
         int px = (int) Math.floor(player.posX);
         int pz = (int) Math.floor(player.posZ);
-        int cellX = floorDiv(px, cell);
-        int cellZ = floorDiv(pz, cell);
+        int cellX = Math.floorDiv(px, cell);
+        int cellZ = Math.floorDiv(pz, cell);
 
         int radiusCells = BirdConfig.spawnRadiusCells;
 
@@ -209,11 +209,6 @@ public class BirdManager {
         }
     }
 
-    private static int floorDiv(int a, int b) {
-        int r = a / b;
-        if ((a ^ b) < 0 && (r * b != a)) r--;
-        return r;
-    }
 
     private void addBirdToWorld(WorldClient world, ClientBird bird) {
         int runtimeId = nextRuntimeEntityId--;

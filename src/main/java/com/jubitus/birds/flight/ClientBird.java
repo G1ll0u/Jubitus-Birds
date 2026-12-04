@@ -1,5 +1,9 @@
 package com.jubitus.birds.flight;
 
+import net.minecraft.util.math.MathHelper;
+
+import com.jubitus.birds.util.BirdMath;
+
 import com.jubitus.birds.spawn.BirdManager;
 
 import com.jubitus.birds.config.BirdConfig;
@@ -88,11 +92,11 @@ public class ClientBird extends EntityLivingBase {
                 ? species.variation
                 : new BirdSpecies.VariationSettings();
 
-        this.scaleMul = clampMul(1.0 + jitter(vs.scaleJitter), 0.2, 3.0);
-        this.speedMul = clampMul(1.0 + jitter(vs.speedJitter), 0.2, 3.0);
-        this.flapAmpMul = clampMul(1.0 + jitter(vs.flapAmpJitter), 0.2, 3.0);
-        this.flapSpeedMul = clampMul(1.0 + jitter(vs.flapSpeedJitter), 0.2, 3.0);
-        this.callPitchMul = clampMul(1.0 + jitter(vs.callPitchJitter), 0.5, 2.0);
+        this.scaleMul = MathHelper.clamp(1.0 + jitter(vs.scaleJitter), 0.2, 3.0);
+        this.speedMul = MathHelper.clamp(1.0 + jitter(vs.speedJitter), 0.2, 3.0);
+        this.flapAmpMul = MathHelper.clamp(1.0 + jitter(vs.flapAmpJitter), 0.2, 3.0);
+        this.flapSpeedMul = MathHelper.clamp(1.0 + jitter(vs.flapSpeedJitter), 0.2, 3.0);
+        this.callPitchMul = MathHelper.clamp(1.0 + jitter(vs.callPitchJitter), 0.5, 2.0);
 
         this.texture = (species != null) ? species.pickTexture(birdSeed) : null;
 
@@ -120,14 +124,9 @@ public class ClientBird extends EntityLivingBase {
         scheduleNextCall(world, world.getTotalWorldTime(), sv, soundMul, true);
     }
 
-    private static double clampMul(double v, double lo, double hi) {
-        if (v < lo) return lo;
-        if (v > hi) return hi;
-        return v;
-    }
 
     private double jitter(double frac) {
-        frac = clamp(frac, 0.0, 0.90);
+        frac = MathHelper.clamp(frac, 0.0, 0.90);
         return (rng.nextDouble() * 2.0 - 1.0) * frac;
     }
 
@@ -184,7 +183,7 @@ public class ClientBird extends EntityLivingBase {
             modeTicksLeft = randInt(v.circleMinTicks(), v.circleMaxTicks());
             modeTicksTotal = modeTicksLeft;
 
-            circleRadius = lerp(v.circleRadiusMin(), v.circleRadiusMax(), rng.nextDouble());
+            circleRadius = BirdMath.lerp(v.circleRadiusMin(), v.circleRadiusMax(), rng.nextDouble());
             double ang = rng.nextDouble() * Math.PI * 2.0;
             circleCenter = new Vec3d(pos.x + Math.cos(ang) * circleRadius, pos.y, pos.z + Math.sin(ang) * circleRadius);
         } else if ((r -= Math.max(0.0, wSoar)) < 0.0) {
@@ -196,7 +195,7 @@ public class ClientBird extends EntityLivingBase {
             modeTicksLeft = randInt(ss.minTicks, ss.maxTicks);
             modeTicksTotal = modeTicksLeft;
 
-            circleRadius = lerp(ss.radiusMin, ss.radiusMax, rng.nextDouble());
+            circleRadius = BirdMath.lerp(ss.radiusMin, ss.radiusMax, rng.nextDouble());
             double ang = rng.nextDouble() * Math.PI * 2.0;
             circleCenter = new Vec3d(pos.x + Math.cos(ang) * circleRadius, pos.y, pos.z + Math.sin(ang) * circleRadius);
         } else {
@@ -224,7 +223,7 @@ public class ClientBird extends EntityLivingBase {
     private void scheduleNextCall(World world, long now, BirdSpecies.SoundView sv, double soundMul, boolean firstSchedule) {
         int base = sv.soundBaseIntervalTicks();
 
-        double m = clamp(soundMul, 0.05, 8.0);
+        double m = MathHelper.clamp(soundMul, 0.05, 8.0);
         base = (int) Math.round(base / m);
         if (base < 20) base = 20;
 
@@ -246,9 +245,6 @@ public class ClientBird extends EntityLivingBase {
         nextCallWorldTick = now + delay + seedOffset + extraPhase;
     }
 
-    private static double clamp(double v, double lo, double hi) {
-        return Math.max(lo, Math.min(hi, v));
-    }
 
     private void pickGlideWaypoint(World world) {
         double dist = 80.0 + rng.nextDouble() * 140.0;
@@ -260,8 +256,8 @@ public class ClientBird extends EntityLivingBase {
         double gy = getGroundY(world, wx, wz);
         BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
 
-        double targetAbove = lerp(v.preferredAboveGround() - 15.0, v.preferredAboveGround() + 15.0, rng.nextDouble());
-        double desiredAbove = clamp(targetAbove, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
+        double targetAbove = BirdMath.lerp(v.preferredAboveGround() - 15.0, v.preferredAboveGround() + 15.0, rng.nextDouble());
+        double desiredAbove = MathHelper.clamp(targetAbove, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
 
         waypoint = new Vec3d(wx, gy + desiredAbove, wz);
     }
@@ -270,9 +266,6 @@ public class ClientBird extends EntityLivingBase {
         return a + rng.nextInt(b - a + 1);
     }
 
-    private static double lerp(double a, double b, double t) {
-        return a + (b - a) * t;
-    }
 
     private void pickSwoopWaypoint(World world) {
         double dist = 120.0 + rng.nextDouble() * 180.0;
@@ -285,7 +278,7 @@ public class ClientBird extends EntityLivingBase {
         BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
 
         double lowBand = Math.max(v.minAltitudeAboveGround(), v.preferredAboveGround() * 0.6);
-        double desiredAbove = clamp(lowBand, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
+        double desiredAbove = MathHelper.clamp(lowBand, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
 
         waypoint = new Vec3d(wx, gy + desiredAbove, wz);
     }
@@ -508,10 +501,10 @@ public class ClientBird extends EntityLivingBase {
         double yError = safeTargetY - pos.y;
         double maxUp = (pos.y < requiredMinY) ? 0.09 : 0.06;
         double maxDown = 0.06;
-        double desiredVy = clamp(yError * v.verticalAdjustStrength(), -maxDown, maxUp);
+        double desiredVy = MathHelper.clamp(yError * v.verticalAdjustStrength(), -maxDown, maxUp);
 
         if (mode == Mode.SOAR && species.movement != null && species.movement.soar != null) {
-            desiredVy += clamp(species.movement.soar.climbRate, 0.0, 0.20);
+            desiredVy += MathHelper.clamp(species.movement.soar.climbRate, 0.0, 0.20);
         } else if (mode == Mode.SWOOP && species.movement != null && species.movement.swoop != null) {
             BirdSpecies.MovementSettings.SwoopSettings sw = species.movement.swoop;
             double progress = 1.0 - (modeTicksLeft / (double) Math.max(1, modeTicksTotal));
@@ -537,8 +530,8 @@ public class ClientBird extends EntityLivingBase {
             }
         }
 
-        smoothVy = lerp(smoothVy, desiredVy, 0.06);
-        double vy = clamp(smoothVy, -maxDown, maxUp);
+        smoothVy = BirdMath.lerp(smoothVy, desiredVy, 0.06);
+        double vy = MathHelper.clamp(smoothVy, -maxDown, maxUp);
 
         double minSp = v.minSpeed() * speedMul;
         double maxSp = v.maxSpeed() * speedMul;
@@ -555,16 +548,16 @@ public class ClientBird extends EntityLivingBase {
         double targetSpeed;
 
         if (mode == Mode.CIRCLE) {
-            targetSpeed = lerp(minSp, maxSp, 0.35);
+            targetSpeed = BirdMath.lerp(minSp, maxSp, 0.35);
         } else if (mode == Mode.SOAR && species.movement != null && species.movement.soar != null) {
-            targetSpeed = lerp(minSp, maxSp, 0.45) * species.movement.soar.speedMul;
+            targetSpeed = BirdMath.lerp(minSp, maxSp, 0.45) * species.movement.soar.speedMul;
         } else if (mode == Mode.SWOOP && species.movement != null && species.movement.swoop != null) {
-            targetSpeed = lerp(minSp, maxSp, 0.75) * species.movement.swoop.diveSpeedMul;
+            targetSpeed = BirdMath.lerp(minSp, maxSp, 0.75) * species.movement.swoop.diveSpeedMul;
         } else {
-            targetSpeed = lerp(minSp, maxSp, 0.65);
+            targetSpeed = BirdMath.lerp(minSp, maxSp, 0.65);
         }
 
-        speed = lerp(speed, targetSpeed, 0.03);
+        speed = BirdMath.lerp(speed, targetSpeed, 0.03);
 
         Vec3d horiz = new Vec3d(forward.x, 0, forward.z);
         if (horiz.lengthSquared() < 1.0E-6) horiz = new Vec3d(1, 0, 0);
@@ -577,7 +570,7 @@ public class ClientBird extends EntityLivingBase {
 
         Vec3d fPrev = lastForwardXZ;
         double cross = (fPrev.x * fNow.z) - (fPrev.z * fNow.x);
-        float targetRoll = (float) BirdSteering.clamp(-cross * 55.0, -35.0, 35.0);
+        float targetRoll = (float) MathHelper.clamp(-cross * 55.0, -35.0, 35.0);
         orientation.setTargetRoll(targetRoll, 3.0f);
 
         orientation.updateFromVelocity(vel, 6.0f, 4.0f, 3.0f);
@@ -632,13 +625,13 @@ public class ClientBird extends EntityLivingBase {
         double ground = getGroundY(world, pos.x, pos.z);
         BirdSpecies.BirdSpeciesView v = species.viewForTime(BirdTime.isDay(world));
 
-        double band = lerp(v.preferredAboveGround() - 20, v.preferredAboveGround() + 20, pseudoNoise01(world));
-        double desiredAbove = clamp(band, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
+        double band = BirdMath.lerp(v.preferredAboveGround() - 20, v.preferredAboveGround() + 20, pseudoNoise01(world));
+        double desiredAbove = MathHelper.clamp(band, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
 
         if (BirdEnvironment.isStorm(world)) desiredAbove *= 0.70;
         else if (BirdEnvironment.isRain(world)) desiredAbove *= 0.85;
 
-        desiredAbove = clamp(desiredAbove, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
+        desiredAbove = MathHelper.clamp(desiredAbove, v.minAltitudeAboveGround(), v.maxAltitudeAboveGround());
         return ground + desiredAbove;
     }
 

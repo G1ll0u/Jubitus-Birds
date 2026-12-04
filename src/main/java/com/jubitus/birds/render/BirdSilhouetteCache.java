@@ -1,5 +1,9 @@
 package com.jubitus.birds.render;
 
+import net.minecraft.util.math.MathHelper;
+
+import com.jubitus.birds.util.BirdMath;
+
 import com.jubitus.birds.species.BirdSpecies;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureUtil;
@@ -159,7 +163,7 @@ public final class BirdSilhouetteCache {
 
                 uMinRow[y] = uMin;
                 uMaxRow[y] = uMax;
-                densRow[y] = clamp01(dens);
+                densRow[y] = BirdMath.clamp01(dens);
             } else {
                 hasRow[y] = false;
                 uMinRow[y] = 0.5f;
@@ -209,8 +213,8 @@ public final class BirdSilhouetteCache {
             float t = (ringN == 1) ? 0f : (i / (float) (ringN - 1));
             tArr[i] = t;
 
-            float yF = lerp(yTail, yHead, t);
-            int y = clampInt(Math.round(yF), 0, h - 1);
+            float yF = (float) BirdMath.lerp(yTail, yHead, t);
+            int y = MathHelper.clamp(Math.round(yF), 0, h - 1);
 
             float v = y / (float) (h - 1);
             vArr[i] = v;
@@ -226,11 +230,11 @@ public final class BirdSilhouetteCache {
             float dens = densS[y];
 
             float bell = (float) Math.sin(Math.PI * t);
-            bell = (float) Math.pow(clamp01(bell), BELL_POW);
+            bell = (float) Math.pow(BirdMath.clamp01(bell), BELL_POW);
 
-            float densTerm = (float) Math.pow(clamp01(dens), DENSITY_POW);
+            float densTerm = (float) Math.pow(BirdMath.clamp01(dens), DENSITY_POW);
 
-            float thickMul = clamp01(THICK_GAIN * bell * densTerm);
+            float thickMul = BirdMath.clamp01(THICK_GAIN * bell * densTerm);
             thickArr[i] = thickMul;
 
             float uMinC = uC + (uMin - uC) * CORE_WIDTH_FACT;
@@ -239,7 +243,7 @@ public final class BirdSilhouetteCache {
             uMinCore[i] = uMinC;
             uMaxCore[i] = uMaxC;
             uCCore[i] = 0.5f * (uMinC + uMaxC);
-            thickCore[i] = clamp01(thickMul * CORE_THICK_FACT);
+            thickCore[i] = BirdMath.clamp01(thickMul * CORE_THICK_FACT);
         }
 
         int avgRGB = (aSum > 0)
@@ -252,15 +256,12 @@ public final class BirdSilhouetteCache {
         return new Shape(outer, core, avgRGB);
     }
 
-    private static float clamp01(float v) {
-        return (v < 0f) ? 0f : (v > 1f) ? 1f : v;
-    }
 
     private static float smoothAt(float[] arr, boolean[] has, int idx, int r, float fallback, int h) {
         float sum = 0f;
         int cnt = 0;
         for (int k = -r; k <= r; k++) {
-            int y = clampInt(idx + k, 0, h - 1);
+            int y = MathHelper.clamp(idx + k, 0, h - 1);
             if (!has[y]) continue;
             sum += arr[y];
             cnt++;
@@ -268,13 +269,7 @@ public final class BirdSilhouetteCache {
         return (cnt == 0) ? fallback : (sum / cnt);
     }
 
-    private static float lerp(int a, int b, float t) {
-        return a + (b - a) * t;
-    }
 
-    private static int clampInt(int v, int lo, int hi) {
-        return (v < lo) ? lo : (v > hi) ? hi : v;
-    }
 
     public static LoftedBirdMesh.SilhouetteProfile getCoreLod(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings, int rings) {
         Shape s = getOrBuild(tex, settings);

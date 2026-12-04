@@ -1,5 +1,7 @@
 package com.jubitus.birds.render;
 
+import com.jubitus.birds.util.BirdMath;
+
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -79,7 +81,7 @@ public final class LoftedBirdMesh {
 
     private static RingS ringFrom(SilhouetteProfile p, int i, double halfW, double halfL, double baseThick) {
         double t = p.t[i];
-        double z = lerp(-halfL, +halfL, t);
+        double z = BirdMath.lerp(-halfL, +halfL, t);
 
         double v = p.v[i];
 
@@ -125,9 +127,6 @@ public final class LoftedBirdMesh {
         }
     }
 
-    private static double lerp(double a, double b, double t) {
-        return a + (b - a) * t;
-    }
 
     private static void tri(BufferBuilder buf,
                             double x1, double y1, double z1, double u1, double v1,

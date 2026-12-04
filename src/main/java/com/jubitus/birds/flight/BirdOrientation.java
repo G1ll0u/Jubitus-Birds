@@ -1,5 +1,7 @@
 package com.jubitus.birds.flight;
 
+import net.minecraft.util.math.MathHelper;
+
 import net.minecraft.util.math.Vec3d;
 
 public class BirdOrientation {
@@ -11,9 +13,6 @@ public class BirdOrientation {
     private float lastPitch;
     private float lastRoll;
 
-    private static double clamp(double v, double lo, double hi) {
-        return Math.max(lo, Math.min(hi, v));
-    }
 
     public void updateFromVelocity(Vec3d vel, float maxYawStepDeg, float maxPitchStepDeg, float maxRollStepDeg) {
         // If nearly stationary: keep last angles (prevents jitter)

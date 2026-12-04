@@ -1,5 +1,7 @@
 package com.jubitus.birds.spawn;
 
+import com.jubitus.birds.util.BirdMath;
+
 import com.jubitus.birds.flight.ClientBird;
 import com.jubitus.birds.species.BirdSpecies;
 import net.minecraft.entity.player.EntityPlayer;
@@ -53,7 +55,7 @@ public class BirdSpawnController {
             cellChanceMul = (currentTotal < hardCap) ? 1.0 : 0.0;
         } else {
             cellChanceMul = (hardCap - currentTotal) / (double) (hardCap - softTarget);
-            cellChanceMul = clamp01(cellChanceMul);
+            cellChanceMul = BirdMath.clamp01(cellChanceMul);
         }
 
         // count existing birds per species
@@ -66,11 +68,6 @@ public class BirdSpawnController {
         }
     }
 
-    private static double clamp01(double v) {
-        if (v < 0.0) return 0.0;
-        if (v > 1.0) return 1.0;
-        return v;
-    }
 
     private static String speciesKey(BirdSpecies s) {
         if (s.folderName != null && !s.folderName.trim().isEmpty()) return s.folderName.trim();

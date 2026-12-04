@@ -1,5 +1,7 @@
 package com.jubitus.birds.environment;
 
+import net.minecraft.util.math.MathHelper;
+
 import com.jubitus.birds.species.BirdSpecies;
 import net.minecraft.world.World;
 
@@ -29,12 +31,12 @@ public final class BirdEnvironment {
         // realism: dawn boost + noon dip
         mul *= timeSpawnCurve(world, isDay);
 
-        return clamp(mul, 0.0, 8.0);
+        return MathHelper.clamp(mul, 0.0, 8.0);
     }
 
     private static double safeMul(double v, double lo, double hi, double def) {
         if (Double.isNaN(v) || Double.isInfinite(v)) return def;
-        return clamp(v, lo, hi);
+        return MathHelper.clamp(v, lo, hi);
     }
 
     public static boolean isStorm(World world) {
@@ -59,14 +61,9 @@ public final class BirdEnvironment {
         // slight general reduction at night (species can override via night.spawnMul)
         if (!isDay) mul *= 0.75;
 
-        return clamp(mul, 0.0, 2.0);
+        return MathHelper.clamp(mul, 0.0, 2.0);
     }
 
-    private static double clamp(double v, double lo, double hi) {
-        if (v < lo) return lo;
-        if (v > hi) return hi;
-        return v;
-    }
 
     private static double gaussian(double t, double center, double width) {
         double x = (t - center) / width;
@@ -98,7 +95,7 @@ public final class BirdEnvironment {
         // realism: day-only species go quiet at night even if they remain alive
         if (!isDay && !species.canSpawnAtNight) mul *= 0.05;
 
-        return clamp(mul, 0.0, 8.0);
+        return MathHelper.clamp(mul, 0.0, 8.0);
     }
 
     private static double timeSoundCurve(World world, boolean isDay) {
@@ -111,6 +108,6 @@ public final class BirdEnvironment {
 
         if (!isDay) mul *= 0.70;
 
-        return clamp(mul, 0.0, 2.5);
+        return MathHelper.clamp(mul, 0.0, 2.5);
     }
 }

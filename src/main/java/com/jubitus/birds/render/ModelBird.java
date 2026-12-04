@@ -1,5 +1,7 @@
 package com.jubitus.birds.render;
 
+import net.minecraft.util.math.MathHelper;
+
 import com.jubitus.birds.flight.ClientBird;
 import com.jubitus.birds.species.BirdSpecies;
 import net.minecraft.client.Minecraft;
@@ -61,7 +63,7 @@ public class ModelBird extends ModelBase {
         double flap = bird.getFlapAmplitude() * Math.sin((time + (bird.getId() & 255L)) * bird.getFlapSpeed());
         double halfW = 1.2 + flap;
 
-        int widthBin = clamp((int) Math.round(halfW * 20.0), HALF_W_BIN_MIN, HALF_W_BIN_MAX);
+        int widthBin = MathHelper.clamp((int) Math.round(halfW * 20.0), HALF_W_BIN_MIN, HALF_W_BIN_MAX);
 
         BirdMeshStateCache.CompiledMesh mesh = BirdMeshStateCache.getOrBuild(
                 tex,
@@ -141,9 +143,6 @@ public class ModelBird extends ModelBase {
         return p != null ? p : shape.core;
     }
 
-    private static int clamp(int v, int lo, int hi) {
-        return v < lo ? lo : (v > hi ? hi : v);
-    }
 
     private static double sqr(double v) {
         return v * v;
