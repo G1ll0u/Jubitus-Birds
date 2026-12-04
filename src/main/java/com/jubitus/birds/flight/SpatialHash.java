@@ -20,7 +20,7 @@ public class SpatialHash {
     }
 
     public void insert(ClientBird b) {
-        long key = key(b.pos);
+        long key = key(b.flight.pos);
         buckets.computeIfAbsent(key, k -> new ArrayList<>()).add(b);
     }
 

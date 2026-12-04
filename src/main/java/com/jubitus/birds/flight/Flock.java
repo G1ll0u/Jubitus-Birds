@@ -1,55 +1,49 @@
 package com.jubitus.birds.flight;
 
+import com.jubitus.birds.environment.BirdTime;
+import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 
 import java.util.Random;
 
+/** A group of birds of one species sharing one flight plan. */
 public class Flock {
+
     public final long flockId;
+    private final BirdSpecies species;
     private final Random rng;
+    private final FlightPlan plan;
+    private final Vec3d heading;
+    private double ground = Double.NaN;
 
-    // shared group heading (XZ)
-    private Vec3d groupForward = new Vec3d(0, 0, 1);
-    private int ticksToChange = 120;
-
-    public Flock(long flockId, Vec3d initialForward) {
+    public Flock(long flockId, BirdSpecies species, Vec3d initialForward) {
         this.flockId = flockId;
+        this.species = species;
         this.rng = new Random(flockId);
-
-        this.groupForward = new Vec3d(initialForward.x, 0, initialForward.z).normalize();
-        if (this.groupForward.lengthSquared() < 1e-6) this.groupForward = new Vec3d(0, 0, 1);
-
-        ticksToChange = 80 + rng.nextInt(180);
+        this.plan = new FlightPlan(16.0, (flockId & 1L) == 0L);
+        Vec3d h = new Vec3d(initialForward.x, 0, initialForward.z);
+        this.heading = h.lengthSquared() < 1e-6 ? new Vec3d(0, 0, 1) : h.normalize();
     }
 
-
-    public void tick(World world) {
-        if (--ticksToChange <= 0) {
-            // group “decision”: shift heading smoothly
-            nudgeHeading();
-            ticksToChange = 80 + rng.nextInt(220);
-        }
+    /** Direction the flock was spawned with. */
+    public Vec3d getHeading() {
+        return heading;
     }
 
-    private void nudgeHeading() {
-        // rotate a bit left/right around current heading (gentle group decision)
-        double ang = (rng.nextDouble() - 0.5) * Math.toRadians(35); // +/- 35 degrees
-
-        double x = groupForward.x;
-        double z = groupForward.z;
-
-        double cos = Math.cos(ang);
-        double sin = Math.sin(ang);
-
-        double nx = x * cos - z * sin;
-        double nz = x * sin + z * cos;
-
-        groupForward = new Vec3d(nx, 0, nz).normalize();
+    public FlightPlan plan() {
+        return plan;
     }
 
-    public Vec3d getGroupForward() {
-        return groupForward;
-    }
+    /** Once per client tick, with the members' centre and summed velocity. */
+    public void tick(Terrain terrain, Vec3d centre, Vec3d velocity) {
+        SpeciesProfile p = species.profile(BirdTime.isDay(terrain.world()));
+        double g = terrain.groundY(centre.x, centre.z);
+        if (!Double.isNaN(g)) ground = g;
+        else if (Double.isNaN(ground)) ground = centre.y - p.flight.preferredAltitude;
 
+        Vec3d forward = new Vec3d(velocity.x, 0, velocity.z);
+        forward = forward.lengthSquared() < 1e-8 ? heading : forward.normalize();
+        plan.tick(terrain, p, rng, centre, forward, ground);
+    }
 }

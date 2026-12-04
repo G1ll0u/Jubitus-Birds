@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phases 0–4 done.
+**Status (2026-12-04)**: validated by the user; phases 0–5 done.
 
 ## Goal
 
@@ -126,12 +126,15 @@ overrode 11 bundled species; the migration drops those exact values (user's choi
 `activity.spawn = 0`; per-species spawn distances were dropped (legacy ring until phase 6); flock size now follows
 day/night too. Bogus biome type `"L"` removed from house_sparrow.
 
-### Phase 5 — Flight split — status: todo
+### Phase 5 — Flight split — status: done
 
 `ClientBird` becomes a thin shell (vanilla overrides, render accessors). Out of it: `BirdFlight` (modes, steering, altitude,
 flocking, no Minecraft entity dependency — the future server entity reuses it), `Terrain` (ground height that knows when
 a chunk is not loaded, column cache), `BirdVoice` (call scheduling). B7 fixed (behaviour proposed at the phase).
 Visible: flocks circle and turn back; steadier altitude.
+Done. B7 (user's choice): a flock owns one `FlightPlan` (mode, waypoint or circle, time left) picked like a lone bird's;
+members steer to it, each on a slightly different circle and height, boids keep the spacing. `Terrain` answers NaN over
+unloaded chunks and birds keep their last known ground there (flight part of B2). Waypoint reach is now horizontal.
 
 ### Phase 6 — Spawning rewrite — status: todo
 

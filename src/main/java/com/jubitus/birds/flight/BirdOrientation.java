@@ -1,6 +1,5 @@
 package com.jubitus.birds.flight;
 
-import net.minecraft.util.math.MathHelper;
 
 import net.minecraft.util.math.Vec3d;
 

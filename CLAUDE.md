@@ -33,7 +33,7 @@ Player-visible changes go into `docs/changelogs/<version>.md` (format of Travell
 | Where | What |
 |---|---|
 | `client/BirdManager` | client tick: purge, spatial hash, flocks, spawn |
-| `client/ClientBird` | the entity and all flight logic (modes GLIDE/CIRCLE/SOAR/SWOOP, altitude, calls) |
+| `flight/` | `ClientBird` (thin entity), `BirdFlight` (movement, no entity code), `FlightPlan` (mode + target, shared by a flock), `Flock`, `Terrain` (ground height, NaN when unloaded), `BirdVoice` (calls), boids |
 | `client/util/` | `FlockSpawner` + `spawn/BirdSpawnController` (spawning, budgets), `FlockingRules`, `Flock`, `BirdSteering`, `BirdEnvironment` (weather/time multipliers), `SpatialHash` |
 | `species/` | `SpeciesProfile` (file model), `BirdSpecies` (loaded species: day/night profiles, textures, biome sets), migration, loader, registry (species pick per biome), biome resolvers, default extraction |
 | `render/` | `RenderBird`, `ModelBird` (LOD), `BirdSilhouetteCache` (PNG → profile), `BirdMeshStateCache` (game mesh), `LoftedBirdMesh` (GUI preview mesh) |

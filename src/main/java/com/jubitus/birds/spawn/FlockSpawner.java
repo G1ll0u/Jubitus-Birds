@@ -158,7 +158,7 @@ public class FlockSpawner {
 
             // Build flock object only if at least 1 bird is created
             if (!any) {
-                flock = new Flock(flockId, base.baseDir);
+                flock = new Flock(flockId, species, base.baseDir);
                 out.flocks.put(flockId, flock);
             }
 
@@ -168,7 +168,7 @@ public class FlockSpawner {
             double speed = base.baseSpeed * (0.9 + rng.nextDouble() * 0.2);
 
             ClientBird b = new ClientBird(world, species, birdId, pos, dir, speed);
-            b.flockId = flockId;
+            b.setFlockId(flockId);
 
             out.birds.add(b);
             any = true;
@@ -298,7 +298,7 @@ public class FlockSpawner {
 
         net.minecraft.util.math.Vec3d dir;
         if (flock != null) {
-            net.minecraft.util.math.Vec3d gf = flock.getGroupForward();
+            net.minecraft.util.math.Vec3d gf = flock.getHeading();
             net.minecraft.util.math.Vec3d jitter = new net.minecraft.util.math.Vec3d((rng.nextDouble() - 0.5) * 0.25, 0, (rng.nextDouble() - 0.5) * 0.25);
             dir = gf.add(jitter).normalize();
         } else {
@@ -315,7 +315,7 @@ public class FlockSpawner {
 
         double speed = BirdMath.lerp(view.flight.minSpeedPerTick(), view.flight.maxSpeedPerTick(), rng.nextDouble());
         ClientBird b = new ClientBird(world, species, birdId, pos, dir, speed);
-        b.flockId = flockId;
+        b.setFlockId(flockId);
         return b;
     }
 

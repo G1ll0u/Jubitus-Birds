@@ -5,7 +5,9 @@ import com.jubitus.birds.flight.ClientBird;
 import com.jubitus.birds.config.BirdConfig;
 import com.jubitus.birds.sound.BirdCallLimiter;
 import com.jubitus.birds.sound.BirdSoundSystem;
+import com.jubitus.birds.flight.BirdFlight;
 import com.jubitus.birds.flight.Flock;
+import com.jubitus.birds.flight.Terrain;
 import com.jubitus.birds.flight.SpatialHash;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -27,6 +29,7 @@ public class BirdManager {
     private final SpatialHash spatial = new SpatialHash(24);
 
     private WorldClient currentWorld;
+    private Terrain terrain;
     private int nextRuntimeEntityId = -100000;
 
     public BirdManager() {
@@ -67,6 +70,7 @@ public class BirdManager {
         }
 
         BirdSoundSystem.tickCleanup();
+        terrainFor(worldClient).clear();
 
         purgeDeadAndFar(worldClient, player);
         rebuildSpatial();
@@ -121,7 +125,7 @@ public class BirdManager {
                 continue;
             }
 
-            double d2 = bird.pos.squareDistanceTo(cam);
+            double d2 = bird.flight.pos.squareDistanceTo(cam);
             if (bird.ageTicks > 60 && d2 > despawnDist2) {
                 BirdSoundSystem.stopForBird(bird.getId());
                 world.removeEntityFromWorld(bird.getEntityId());
@@ -134,15 +138,26 @@ public class BirdManager {
     private void rebuildSpatial() {
         spatial.clear();
         for (ClientBird bird : birdsById.values()) {
-            if (bird != null && !bird.isDead && bird.pos != null) {
+            if (bird != null && !bird.isDead) {
                 spatial.insert(bird);
             }
         }
     }
 
     private void tickFlocks(World world) {
-        for (Flock flock : flocksById.values()) {
-            flock.tick(world);
+        if (flocksById.isEmpty()) return;
+        Map<Long, Vec3d[]> sums = new HashMap<>(); // flockId -> {position sum, velocity sum, count}
+        for (ClientBird bird : birdsById.values()) {
+            if (bird == null || bird.isDead || bird.getFlockId() == 0L) continue;
+            Vec3d[] s = sums.computeIfAbsent(bird.getFlockId(), k -> new Vec3d[]{Vec3d.ZERO, Vec3d.ZERO, Vec3d.ZERO});
+            s[0] = s[0].add(bird.flight.pos);
+            s[1] = s[1].add(bird.flight.vel);
+            s[2] = s[2].add(1, 0, 0);
+        }
+        Terrain t = terrainFor(world);
+        for (Map.Entry<Long, Vec3d[]> e : sums.entrySet()) {
+            Flock flock = flocksById.get(e.getKey());
+            if (flock != null) flock.tick(t, e.getValue()[0].scale(1.0 / e.getValue()[2].x), e.getValue()[1]);
         }
     }
 
@@ -151,8 +166,8 @@ public class BirdManager {
 
         Set<Long> used = new HashSet<>();
         for (ClientBird bird : birdsById.values()) {
-            if (bird != null && !bird.isDead && bird.flockId != 0L) {
-                used.add(bird.flockId);
+            if (bird != null && !bird.isDead && bird.getFlockId() != 0L) {
+                used.add(bird.getFlockId());
             }
         }
 
@@ -220,16 +235,23 @@ public class BirdManager {
         birdsById.put(bird.getId(), bird);
     }
 
-    public Vec3d getFlockForward(long flockId) {
-        Flock flock = flocksById.get(flockId);
-        return flock != null ? flock.getGroupForward() : null;
+    public Flock getFlock(long flockId) {
+        return flocksById.get(flockId);
     }
 
-    public List<ClientBird> queryNeighbors(ClientBird bird, double radius) {
-        if (bird == null || bird.pos == null) {
-            return java.util.Collections.emptyList();
+    /** Members of bird's flock within radius, bird included. */
+    public List<BirdFlight> flockMates(ClientBird bird, double radius) {
+        List<BirdFlight> out = new ArrayList<>();
+        for (ClientBird other : spatial.queryRadius(bird.flight.pos, radius)) {
+            if (other.getFlockId() == bird.getFlockId()) out.add(other.flight);
         }
-        return spatial.queryRadius(bird.pos, radius);
+        return out;
+    }
+
+    /** Ground heights for this world, cached for the current tick. */
+    public Terrain terrainFor(World world) {
+        if (terrain == null || terrain.world() != world) terrain = new Terrain(world);
+        return terrain;
     }
 
     public Collection<ClientBird> getAllBirdsForDebug() {
