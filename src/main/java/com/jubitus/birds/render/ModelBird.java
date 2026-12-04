@@ -1,6 +1,6 @@
 package com.jubitus.birds.render;
 
-import com.jubitus.birds.client.ClientBird;
+import com.jubitus.birds.flight.ClientBird;
 import com.jubitus.birds.species.BirdSpecies;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;

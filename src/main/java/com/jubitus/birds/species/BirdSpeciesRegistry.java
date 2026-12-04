@@ -1,7 +1,7 @@
 package com.jubitus.birds.species;
 
-import com.jubitus.birds.client.util.BirdEnvironment;
-import com.jubitus.birds.client.util.spawn.BirdSpawnController;
+import com.jubitus.birds.environment.BirdEnvironment;
+import com.jubitus.birds.spawn.BirdSpawnController;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeManager;

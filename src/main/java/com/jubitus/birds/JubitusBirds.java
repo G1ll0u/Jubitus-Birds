@@ -1,6 +1,6 @@
 package com.jubitus.birds;
 
-import com.jubitus.birds.client.config.BirdConfig;
+import com.jubitus.birds.config.BirdConfig;
 import com.jubitus.birds.proxy.CommonProxy;
 import com.jubitus.birds.species.DefaultSpeciesExtractor;
 import com.jubitus.jubitusbirds.Tags;
@@ -15,7 +15,7 @@ import org.apache.logging.log4j.Logger;
         modid = Tags.MOD_ID,
         name = Tags.MOD_NAME,
         version = Tags.VERSION,
-        guiFactory = "com.jubitus.birds.client.gui.JubitusBirdsGuiFactory"
+        guiFactory = "com.jubitus.birds.gui.JubitusBirdsGuiFactory"
 )
 public class JubitusBirds {
     public static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);

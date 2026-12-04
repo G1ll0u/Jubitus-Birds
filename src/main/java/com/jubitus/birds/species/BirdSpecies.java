@@ -1,6 +1,7 @@
 package com.jubitus.birds.species;
 
-import com.jubitus.birds.client.sound.BirdCallType;
+
+import com.jubitus.birds.sound.BirdCallType;
 import net.minecraft.util.ResourceLocation;
 
 import java.util.ArrayList;

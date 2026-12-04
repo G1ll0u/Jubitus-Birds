@@ -1,10 +1,10 @@
 package com.jubitus.birds.proxy;
 
 
-import com.jubitus.birds.client.BirdManager;
-import com.jubitus.birds.client.ClientBird;
-import com.jubitus.birds.client.commands.CommandJubitusBirds;
-import com.jubitus.birds.client.sound.BirdSoundSystem;
+import com.jubitus.birds.spawn.BirdManager;
+import com.jubitus.birds.flight.ClientBird;
+import com.jubitus.birds.command.CommandJubitusBirds;
+import com.jubitus.birds.sound.BirdSoundSystem;
 import com.jubitus.birds.render.RenderBird;
 import com.jubitus.birds.species.BirdSpeciesLoader;
 import net.minecraftforge.client.ClientCommandHandler;
