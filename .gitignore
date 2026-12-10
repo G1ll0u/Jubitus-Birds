@@ -20,3 +20,12 @@ build
 # other
 eclipse
 run
+
+# local
+.claude/settings.local.json
+
+# local, not versioned
+/libs/
+*.bak
+.claude/settings.local.json
+.mcp.json

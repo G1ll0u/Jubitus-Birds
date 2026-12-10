@@ -1,11 +1,10 @@
 package com.jubitus.birds.proxy;
 
 
-import com.jubitus.birds.client.BirdManager;
-import com.jubitus.birds.client.ClientBird;
-import com.jubitus.birds.client.commands.CommandJubitusBirdsPlaySound;
-import com.jubitus.birds.client.commands.CommandJubitusBirdsReload;
-import com.jubitus.birds.client.sound.BirdSoundSystem;
+import com.jubitus.birds.spawn.BirdManager;
+import com.jubitus.birds.flight.ClientBird;
+import com.jubitus.birds.command.CommandJubitusBirds;
+import com.jubitus.birds.sound.BirdSoundRegistry;
 import com.jubitus.birds.render.RenderBird;
 import com.jubitus.birds.species.BirdSpeciesLoader;
 import net.minecraftforge.client.ClientCommandHandler;
@@ -22,15 +21,14 @@ public class ClientProxy extends CommonProxy {
 
         RenderingRegistry.registerEntityRenderingHandler(ClientBird.class, manager -> new RenderBird(manager));
 
-        BirdSoundSystem.installResourcePackOnce();
+        BirdSoundRegistry.installResourcePackOnce();
     }
 
     @Override
     public void init(FMLInitializationEvent e) {
         BirdSpeciesLoader.loadAllSpecies();
-        BirdSoundSystem.reloadSoundsOnly();
+        BirdSoundRegistry.reloadSoundsOnly();
 
-        ClientCommandHandler.instance.registerCommand(new CommandJubitusBirdsReload());
-        ClientCommandHandler.instance.registerCommand(new CommandJubitusBirdsPlaySound());
+        ClientCommandHandler.instance.registerCommand(new CommandJubitusBirds());
     }
 }

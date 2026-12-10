@@ -1,12 +1,13 @@
 package com.jubitus.birds.species;
 
-import com.jubitus.birds.client.util.BirdEnvironment;
-import com.jubitus.birds.client.util.spawn.BirdSpawnController;
+import com.jubitus.birds.environment.BirdEnvironment;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeManager;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 public class BirdSpeciesRegistry {
 
@@ -25,90 +26,26 @@ public class BirdSpeciesRegistry {
     }
 
 
-    public static BirdSpecies pickForBiome(Biome biome, Random rng, boolean isDay) {
-        if (biome == null) return null;
-
-        String biomeId = (biome.getRegistryName() != null) ? biome.getRegistryName().toString() : "";
-
-        List<BirdSpecies> allowed = new ArrayList<>();
-        double totalW = 0.0;
-
-        for (BirdSpecies s : BY_NAME.values()) {
-            if (s == null || !s.enabled) continue;
-            if (!isBiomeAllowed(s, biome)) continue;
-            if (s.spawnWeight <= 0) continue;
-            if (isDay && !s.canSpawnAtDay) continue;
-            if (!isDay && !s.canSpawnAtNight) continue;
-
-            allowed.add(s);
-            totalW += s.spawnWeight;
-        }
-
-        if (allowed.isEmpty()) return null;
-
-        double roll = rng.nextDouble() * totalW;
-        for (BirdSpecies s : allowed) {
-            roll -= s.spawnWeight;
-            if (roll <= 0) return s;
-        }
-        return allowed.get(allowed.size() - 1);
-    }
-
     private static boolean isBiomeAllowed(BirdSpecies s, Biome biome) {
         if (biome == null) return false;
 
         String biomeId = (biome.getRegistryName() != null) ? biome.getRegistryName().toString() : "";
+        if (s.excludedBiomeIds.contains(biomeId)) return false;
+        if (!s.biomeIds.isEmpty() && !s.biomeIds.contains(biomeId)) return false;
 
-        // 1) Existing resolved blacklist/whitelist by registry id (from earlier system)
-        if (s.resolvedBlacklistIds != null && s.resolvedBlacklistIds.contains(biomeId)) return false;
-        if (s.resolvedWhitelistIds != null && !s.resolvedWhitelistIds.isEmpty() && !s.resolvedWhitelistIds.contains(biomeId)) {
-            return false;
-        }
+        SpeciesProfile.Biomes r = s.base().biomes;
 
-        // 2) NEW: biomeRules (optional)
-        BirdSpecies.BiomeRules r = s.biomeRules;
-        if (r == null) return true;
-
-        // Temperature numeric range
-        // Note: getDefaultTemperature() exists in 1.12.2 Biome
         float temp = biome.getDefaultTemperature();
-        if (r.temperatureMin != null && temp < r.temperatureMin) return false;
-        if (r.temperatureMax != null && temp > r.temperatureMax) return false;
+        if (r.temperatureRange != null && (temp < r.temperatureRange[0] || temp > r.temperatureRange[1])) return false;
 
-        // Temperature category whitelist
-        if (r.resolvedTempCats != null && !r.resolvedTempCats.isEmpty()) {
-            Biome.TempCategory cat = biome.getTempCategory();
-            if (!r.resolvedTempCats.contains(cat)) return false;
-        }
+        if (!s.tempCategories.isEmpty() && !s.tempCategories.contains(biome.getTempCategory())) return false;
+        if (r.rain != null && r.rain != biome.canRain()) return false;
+        if (r.snow != null && r.snow != biome.getEnableSnow()) return false;
+        if (r.ocean != null && r.ocean != BiomeDictionary.hasType(biome, BiomeDictionary.Type.OCEAN)) return false;
 
-        // Rain flag
-        if (r.requiresRain != null) {
-            // In 1.12.2: canRain() is a Biome method
-            boolean canRain = biome.canRain();
-            if (r.requiresRain.booleanValue() != canRain) return false;
-        }
-
-        // Snow flag
-        if (r.requiresSnow != null) {
-            // In 1.12.2: getEnableSnow() exists
-            boolean snow = biome.getEnableSnow();
-            if (r.requiresSnow.booleanValue() != snow) return false;
-        }
-
-        // Oceanic (use BiomeDictionary so modded oceans work)
-        if (r.requiresOceanic != null) {
-            boolean isOcean = BiomeDictionary.hasType(biome, BiomeDictionary.Type.OCEAN);
-            if (r.requiresOceanic.booleanValue() != isOcean) return false;
-        }
-
-        // Forge BiomeManager type whitelist
-        if (r.resolvedBiomeManagerTypes != null && !r.resolvedBiomeManagerTypes.isEmpty()) {
+        if (!s.biomeManagerTypes.isEmpty()) {
             boolean ok = false;
-            for (BiomeManager.BiomeType t : r.resolvedBiomeManagerTypes) {
-                // This checks membership in that biome type list
-                if (BiomeManager.isTypeListModded(t)) {
-                    // Even if modded, BiomeManager still maintains the list
-                }
+            for (BiomeManager.BiomeType t : s.biomeManagerTypes) {
                 if (BiomeManager.getBiomes(t).stream().anyMatch(e -> e.biome == biome)) {
                     ok = true;
                     break;
@@ -117,75 +54,49 @@ public class BirdSpeciesRegistry {
             if (!ok) return false;
         }
 
-        // BiomeDictionary blacklist wins
-        if (r.resolvedDictBlacklist != null && !r.resolvedDictBlacklist.isEmpty()) {
-            for (BiomeDictionary.Type t : r.resolvedDictBlacklist) {
-                if (BiomeDictionary.hasType(biome, t)) return false;
-            }
+        for (BiomeDictionary.Type t : s.excludedBiomeTypes) {
+            if (BiomeDictionary.hasType(biome, t)) return false;
         }
 
-        // BiomeDictionary whitelist: require at least ONE match
-        if (r.resolvedDictWhitelist != null && !r.resolvedDictWhitelist.isEmpty()) {
-            boolean ok = false;
-            for (BiomeDictionary.Type t : r.resolvedDictWhitelist) {
-                if (BiomeDictionary.hasType(biome, t)) {
-                    ok = true;
-                    break;
-                }
+        if (!s.biomeTypes.isEmpty()) {
+            for (BiomeDictionary.Type t : s.biomeTypes) {
+                if (BiomeDictionary.hasType(biome, t)) return true;
             }
-            return ok;
+            return false;
         }
-
         return true;
     }
 
-    public static BirdSpecies pickForBiomeWithContext(net.minecraft.world.World world,
-                                                      Biome biome,
-                                                      Random rng,
-                                                      boolean isDay,
-                                                      BirdSpawnController controller,
-                                                      long nowTick) {
+    /**
+     * Weighted pick among the species allowed in this biome. The environment multiplier scales each weight once;
+     * when it lowers the total (rain, night) the missing share means "no bird this time", so it lowers the frequency.
+     */
+    public static BirdSpecies pick(World world, Biome biome, Random rng, boolean isDay, Predicate<BirdSpecies> available) {
         if (biome == null) return null;
 
-        java.util.List<BirdSpecies> allowed = new java.util.ArrayList<>();
-        java.util.List<Double> weights = new java.util.ArrayList<>();
-        double totalW = 0.0;
+        List<BirdSpecies> candidates = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        double base = 0.0;
+        double total = 0.0;
 
         for (BirdSpecies s : BY_NAME.values()) {
-            if (s == null || !s.enabled) continue;
-            if (!isBiomeAllowed(s, biome)) continue;
-
-            if (isDay && !s.canSpawnAtDay) continue;
-            if (!isDay && !s.canSpawnAtNight) continue;
-
-            BirdSpecies.BirdSpeciesView view = s.viewForTime(isDay);
-
-            double w = view.spawnWeight();
+            if (!s.enabled || !isBiomeAllowed(s, biome)) continue;
+            double w = s.profile(isDay).spawning.weight;
             if (w <= 0) continue;
-
-            // NEW: day/night + weather + time-of-day realism multiplier
-            double envMul = BirdEnvironment.spawnMultiplier(world, s, isDay);
-            w *= envMul;
-
-            if (w <= 0.0001) continue;
-
-            // NEW: density controller gating (cooldown + per-species cap + global budget)
-            if (controller != null && !controller.canStartSpeciesSpawn(s, nowTick)) continue;
-
-            allowed.add(s);
-            weights.add(w);
-            totalW += w;
+            base += w;
+            if (!available.test(s)) continue;
+            double effective = w * BirdEnvironment.spawnMultiplier(world, s, isDay);
+            if (effective <= 0) continue;
+            candidates.add(s);
+            weights.add(effective);
+            total += effective;
         }
 
-        if (allowed.isEmpty()) return null;
-
-        double roll = rng.nextDouble() * totalW;
-        for (int i = 0; i < allowed.size(); i++) {
+        double roll = rng.nextDouble() * Math.max(base, total);
+        for (int i = 0; i < candidates.size(); i++) {
             roll -= weights.get(i);
-            if (roll <= 0) return allowed.get(i);
+            if (roll < 0) return candidates.get(i);
         }
-        return allowed.get(allowed.size() - 1);
+        return null;
     }
-
-
 }

@@ -1,6 +1,11 @@
 package com.jubitus.birds.render;
 
+import net.minecraft.util.math.MathHelper;
+
+import com.jubitus.birds.util.BirdMath;
+
 import com.jubitus.birds.species.BirdSpecies;
+import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.resources.IResource;
@@ -25,29 +30,9 @@ public final class BirdSilhouetteCache {
         SOURCE_IMG.clear();
     }
 
-    /**
-     * Fast lookup. Returns null if not built.
-     */
-    public static Shape get(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings) {
+    /** The shape for these settings, which must already be fixed (species profiles are; the editor fixes a copy). */
+    public static Shape getOrBuild(ResourceLocation tex, SpeciesProfile.Silhouette settings) {
         if (tex == null || settings == null) return null;
-        return CACHE.get(new Key(tex, settings.stableHash()));
-    }
-
-    public static LoftedBirdMesh.SilhouetteProfile getOuterLod(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings, int rings) {
-        Shape s = getOrBuild(tex, settings);
-        if (s == null || s.outer == null) return null;
-        return s.outerLod.computeIfAbsent(rings, k -> downsampleProfile(s.outer, k));
-    }
-
-    /**
-     * Convenience: builds from resource manager if needed.
-     */
-    public static Shape getOrBuild(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings) {
-        if (tex == null) return null;
-        if (settings == null) settings = new BirdSpecies.SilhouetteSettings();
-
-        settings = settings.copy();
-        settings.clamp();
 
         Key key = new Key(tex, settings.stableHash());
         Shape cached = CACHE.get(key);
@@ -78,7 +63,7 @@ public final class BirdSilhouetteCache {
         }
     }
 
-    private static LoftedBirdMesh.SilhouetteProfile downsampleProfile(LoftedBirdMesh.SilhouetteProfile src, int rings) {
+    private static SilhouetteProfile downsampleProfile(SilhouetteProfile src, int rings) {
         int n = src.count();
         if (rings >= n) return src;
         rings = Math.max(3, rings);
@@ -101,13 +86,13 @@ public final class BirdSilhouetteCache {
             uC[i] = src.uC[idx];
             thick[i] = src.thickMul[idx];
         }
-        return new LoftedBirdMesh.SilhouetteProfile(t, v, uMin, uMax, uC, thick);
+        return new SilhouetteProfile(t, v, uMin, uMax, uC, thick);
     }
 
     // ---------------------
     // Core builder, now driven by settings
     // ---------------------
-    private static Shape buildShape(BufferedImage img, BirdSpecies.SilhouetteSettings S) {
+    private static Shape buildShape(BufferedImage img, SpeciesProfile.Silhouette S) {
         final int ALPHA_THRESHOLD = S.alphaThreshold;
         final int SMOOTH_RADIUS = S.smoothRadius;
         final int RING_COUNT = S.ringCount;
@@ -167,7 +152,7 @@ public final class BirdSilhouetteCache {
 
                 uMinRow[y] = uMin;
                 uMaxRow[y] = uMax;
-                densRow[y] = clamp01(dens);
+                densRow[y] = BirdMath.clamp01(dens);
             } else {
                 hasRow[y] = false;
                 uMinRow[y] = 0.5f;
@@ -217,8 +202,8 @@ public final class BirdSilhouetteCache {
             float t = (ringN == 1) ? 0f : (i / (float) (ringN - 1));
             tArr[i] = t;
 
-            float yF = lerp(yTail, yHead, t);
-            int y = clampInt(Math.round(yF), 0, h - 1);
+            float yF = (float) BirdMath.lerp(yTail, yHead, t);
+            int y = MathHelper.clamp(Math.round(yF), 0, h - 1);
 
             float v = y / (float) (h - 1);
             vArr[i] = v;
@@ -234,11 +219,11 @@ public final class BirdSilhouetteCache {
             float dens = densS[y];
 
             float bell = (float) Math.sin(Math.PI * t);
-            bell = (float) Math.pow(clamp01(bell), BELL_POW);
+            bell = (float) Math.pow(BirdMath.clamp01(bell), BELL_POW);
 
-            float densTerm = (float) Math.pow(clamp01(dens), DENSITY_POW);
+            float densTerm = (float) Math.pow(BirdMath.clamp01(dens), DENSITY_POW);
 
-            float thickMul = clamp01(THICK_GAIN * bell * densTerm);
+            float thickMul = BirdMath.clamp01(THICK_GAIN * bell * densTerm);
             thickArr[i] = thickMul;
 
             float uMinC = uC + (uMin - uC) * CORE_WIDTH_FACT;
@@ -247,28 +232,25 @@ public final class BirdSilhouetteCache {
             uMinCore[i] = uMinC;
             uMaxCore[i] = uMaxC;
             uCCore[i] = 0.5f * (uMinC + uMaxC);
-            thickCore[i] = clamp01(thickMul * CORE_THICK_FACT);
+            thickCore[i] = BirdMath.clamp01(thickMul * CORE_THICK_FACT);
         }
 
         int avgRGB = (aSum > 0)
                 ? (((int) (rSum / aSum) & 255) << 16) | (((int) (gSum / aSum) & 255) << 8) | ((int) (bSum / aSum) & 255)
                 : 0x6B6B6B;
 
-        LoftedBirdMesh.SilhouetteProfile outer = new LoftedBirdMesh.SilhouetteProfile(tArr, vArr, uMinArr, uMaxArr, uCArr, thickArr);
-        LoftedBirdMesh.SilhouetteProfile core = new LoftedBirdMesh.SilhouetteProfile(tArr, vArr, uMinCore, uMaxCore, uCCore, thickCore);
+        SilhouetteProfile outer = new SilhouetteProfile(tArr, vArr, uMinArr, uMaxArr, uCArr, thickArr);
+        SilhouetteProfile core = new SilhouetteProfile(tArr, vArr, uMinCore, uMaxCore, uCCore, thickCore);
 
         return new Shape(outer, core, avgRGB);
     }
 
-    private static float clamp01(float v) {
-        return (v < 0f) ? 0f : (v > 1f) ? 1f : v;
-    }
 
     private static float smoothAt(float[] arr, boolean[] has, int idx, int r, float fallback, int h) {
         float sum = 0f;
         int cnt = 0;
         for (int k = -r; k <= r; k++) {
-            int y = clampInt(idx + k, 0, h - 1);
+            int y = MathHelper.clamp(idx + k, 0, h - 1);
             if (!has[y]) continue;
             sum += arr[y];
             cnt++;
@@ -276,26 +258,14 @@ public final class BirdSilhouetteCache {
         return (cnt == 0) ? fallback : (sum / cnt);
     }
 
-    private static float lerp(int a, int b, float t) {
-        return a + (b - a) * t;
-    }
 
-    private static int clampInt(int v, int lo, int hi) {
-        return (v < lo) ? lo : (v > hi) ? hi : v;
-    }
 
-    public static LoftedBirdMesh.SilhouetteProfile getCoreLod(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings, int rings) {
-        Shape s = getOrBuild(tex, settings);
-        if (s == null || s.core == null) return null;
-        return s.coreLod.computeIfAbsent(rings, k -> downsampleProfile(s.core, k));
-    }
-
-    public static void putBuilt(ResourceLocation tex, BirdSpecies.SilhouetteSettings settings, BufferedImage img) {
+    public static void putBuilt(ResourceLocation tex, SpeciesProfile.Silhouette settings, BufferedImage img) {
         if (tex == null || img == null) return;
-        if (settings == null) settings = new BirdSpecies.SilhouetteSettings();
+        if (settings == null) settings = new SpeciesProfile.Silhouette();
 
-        BirdSpecies.SilhouetteSettings s2 = settings.copy();
-        s2.clamp();
+        SpeciesProfile.Silhouette s2 = settings.copy();
+        s2.fix();
 
 // Store source image so we can rebuild later with new settings (GUI live editing)
         SOURCE_IMG.put(tex, img);
@@ -308,18 +278,35 @@ public final class BirdSilhouetteCache {
     }
 
     public static final class Shape {
-        public final LoftedBirdMesh.SilhouetteProfile outer;
-        public final LoftedBirdMesh.SilhouetteProfile core;
-        public final java.util.Map<Integer, LoftedBirdMesh.SilhouetteProfile> outerLod = new java.util.concurrent.ConcurrentHashMap<>();
-        public final java.util.Map<Integer, LoftedBirdMesh.SilhouetteProfile> coreLod = new java.util.concurrent.ConcurrentHashMap<>();
+        public final SilhouetteProfile outer;
+        public final SilhouetteProfile core;
         public final int avgRGB; // 0xRRGGBB
+        private final java.util.Map<Integer, SilhouetteProfile> outerLod = new java.util.concurrent.ConcurrentHashMap<>();
+        private final java.util.Map<Integer, SilhouetteProfile> coreLod = new java.util.concurrent.ConcurrentHashMap<>();
+        private final java.util.Map<Integer, BirdMesh> meshes = new java.util.concurrent.ConcurrentHashMap<>();
 
-        private Shape(LoftedBirdMesh.SilhouetteProfile outer,
-                      LoftedBirdMesh.SilhouetteProfile core,
+        private Shape(SilhouetteProfile outer,
+                      SilhouetteProfile core,
                       int avgRGB) {
             this.outer = outer;
             this.core = core;
             this.avgRGB = avgRGB;
+        }
+
+        /** The outer hull with at most this many rings (0 = full detail). */
+        public SilhouetteProfile outer(int rings) {
+            return rings <= 0 ? outer : outerLod.computeIfAbsent(rings, k -> downsampleProfile(outer, k));
+        }
+
+        public SilhouetteProfile core(int rings) {
+            if (core == null) return null;
+            return rings <= 0 ? core : coreLod.computeIfAbsent(rings, k -> downsampleProfile(core, k));
+        }
+
+        /** The compiled body for a level of detail (ring count, 0 = full) and wing half-span in twentieths of a block. */
+        public BirdMesh mesh(int rings, int widthBin, boolean withCore) {
+            int key = (rings * 64 + widthBin) * 2 + (withCore ? 1 : 0);
+            return meshes.computeIfAbsent(key, k -> new BirdMesh(widthBin / 20.0, outer(rings), withCore ? core(rings) : null, avgRGB));
         }
     }
 

@@ -1,30 +1,30 @@
 package com.jubitus.birds.render;
 
-import com.jubitus.birds.client.ClientBird;
-import com.jubitus.birds.species.BirdSpecies;
+import net.minecraft.util.math.MathHelper;
+
+import com.jubitus.birds.flight.ClientBird;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 
 
 public class ModelBird extends ModelBase {
 
-    private static final BirdSpecies.SilhouetteSettings DEFAULT_SIL = new BirdSpecies.SilhouetteSettings();
-
-    private static final double LOD_HIGH_DIST2 = 32.0 * 32.0;
-    private static final double LOD_MED_DIST2 = 64.0 * 64.0;
-    private static final double LOD_LOW_DIST2 = 128.0 * 128.0;
     private static final double LOD_HYST = 8.0;
 
     private static final byte LOD_HIGH = 0;
     private static final byte LOD_MED = 1;
     private static final byte LOD_LOW = 2;
     private static final byte LOD_ULTRA = 3;
+    /** Rings kept per level of detail; 0 = all. */
+    private static final int[] LOD_RINGS = {0, 6, 5, 4};
 
     private static final double CORE_MAX_DIST2 = 64.0 * 64.0;
     private static final int HALF_W_BIN_MIN = 16;
     private static final int HALF_W_BIN_MAX = 32;
+    private static final float FADE_IN_TICKS = 20.0f;
 
     @Override
     public void render(Entity entity,
@@ -40,11 +40,7 @@ public class ModelBird extends ModelBase {
         ResourceLocation tex = bird.texture;
         if (tex == null) return;
 
-        BirdSpecies.SilhouetteSettings sil = (bird.species != null && bird.species.silhouette != null)
-                ? bird.species.silhouette
-                : DEFAULT_SIL;
-
-        BirdSilhouetteCache.Shape shape = BirdSilhouetteCache.getOrBuild(tex, sil);
+        BirdSilhouetteCache.Shape shape = BirdSilhouetteCache.getOrBuild(tex, bird.species.base().silhouette);
         if (shape == null || shape.outer == null) return;
 
         double dx = bird.posX - Minecraft.getMinecraft().getRenderManager().viewerPosX;
@@ -52,32 +48,41 @@ public class ModelBird extends ModelBase {
         double dz = bird.posZ - Minecraft.getMinecraft().getRenderManager().viewerPosZ;
         double dist2 = dx * dx + dy * dy + dz * dz;
 
+        float alpha = fadeAlpha(bird, dx, dz);
+        if (alpha <= 0.0f) return;
+
         byte lod = pickLodHysteresis(bird, dist2);
 
-        LoftedBirdMesh.SilhouetteProfile outer = pickOuterProfile(tex, sil, shape, lod);
-        if (outer == null) return;
-
-        boolean includeCore = shape.core != null && lod <= LOD_MED && dist2 <= CORE_MAX_DIST2;
-        LoftedBirdMesh.SilhouetteProfile core = includeCore ? pickCoreProfile(tex, sil, shape, lod) : null;
+        // the core's colour is baked into its vertices and cannot fade: left out while fading
+        boolean includeCore = shape.core != null && lod <= LOD_MED && dist2 <= CORE_MAX_DIST2 && alpha >= 1.0f;
 
         double time = Minecraft.getMinecraft().world.getTotalWorldTime() + Minecraft.getMinecraft().getRenderPartialTicks();
         double flap = bird.getFlapAmplitude() * Math.sin((time + (bird.getId() & 255L)) * bird.getFlapSpeed());
-        double halfW = 1.2 + flap;
+        int widthBin = MathHelper.clamp((int) Math.round((BirdMesh.REST_HALF_WIDTH + flap) * 20.0), HALF_W_BIN_MIN, HALF_W_BIN_MAX);
 
-        int widthBin = clamp((int) Math.round(halfW * 20.0), HALF_W_BIN_MIN, HALF_W_BIN_MAX);
+        BirdMesh mesh = shape.mesh(LOD_RINGS[lod], widthBin, includeCore);
+        if (alpha >= 1.0f) {
+            mesh.draw(includeCore, false);
+            return;
+        }
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlStateManager.color(1.0f, 1.0f, 1.0f, alpha);
+        mesh.draw(false, false);
+        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+        GlStateManager.disableBlend();
+    }
 
-        BirdMeshStateCache.CompiledMesh mesh = BirdMeshStateCache.getOrBuild(
-                tex,
-                sil,
-                lod,
-                widthBin,
-                outer,
-                core,
-                shape.avgRGB,
-                includeCore
-        );
-
-        mesh.draw(includeCore);
+    /**
+     * Birds fade in when they appear and fade out towards the render distance by themselves, so they never pop,
+     * whether the fog is there or not (Distant Horizons and similar mods remove it). They appear and leave past it.
+     */
+    private static float fadeAlpha(ClientBird bird, double dx, double dz) {
+        float age = (bird.ticksExisted + Minecraft.getMinecraft().getRenderPartialTicks()) / FADE_IN_TICKS;
+        double end = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16.0 - 8.0;
+        double start = end - Math.max(32.0, end * 0.25);
+        double byDistance = (end - Math.sqrt(dx * dx + dz * dz)) / (end - start);
+        return (float) MathHelper.clamp(Math.min(age, byDistance), 0.0, 1.0);
     }
 
     private static byte pickLodHysteresis(ClientBird bird, double dist2) {
@@ -100,52 +105,6 @@ public class ModelBird extends ModelBase {
 
         bird.renderLod = lod;
         return lod;
-    }
-
-    private static LoftedBirdMesh.SilhouetteProfile pickOuterProfile(ResourceLocation tex,
-                                                                     BirdSpecies.SilhouetteSettings sil,
-                                                                     BirdSilhouetteCache.Shape shape,
-                                                                     byte lodByte) {
-        if (lodByte == LOD_HIGH) {
-            return shape.outer;
-        }
-        if (lodByte == LOD_MED) {
-            LoftedBirdMesh.SilhouetteProfile p = BirdSilhouetteCache.getOuterLod(tex, sil, 6);
-            return p != null ? p : shape.outer;
-        }
-        if (lodByte == LOD_LOW) {
-            LoftedBirdMesh.SilhouetteProfile p = BirdSilhouetteCache.getOuterLod(tex, sil, 5);
-            return p != null ? p : shape.outer;
-        }
-
-        LoftedBirdMesh.SilhouetteProfile p = BirdSilhouetteCache.getOuterLod(tex, sil, 4);
-        return p != null ? p : shape.outer;
-    }
-
-    private static LoftedBirdMesh.SilhouetteProfile pickCoreProfile(ResourceLocation tex,
-                                                                    BirdSpecies.SilhouetteSettings sil,
-                                                                    BirdSilhouetteCache.Shape shape,
-                                                                    byte lodByte) {
-        if (shape.core == null) return null;
-
-        if (lodByte == LOD_HIGH) {
-            return shape.core;
-        }
-        if (lodByte == LOD_MED) {
-            LoftedBirdMesh.SilhouetteProfile p = BirdSilhouetteCache.getCoreLod(tex, sil, 6);
-            return p != null ? p : shape.core;
-        }
-        if (lodByte == LOD_LOW) {
-            LoftedBirdMesh.SilhouetteProfile p = BirdSilhouetteCache.getCoreLod(tex, sil, 5);
-            return p != null ? p : shape.core;
-        }
-
-        LoftedBirdMesh.SilhouetteProfile p = BirdSilhouetteCache.getCoreLod(tex, sil, 4);
-        return p != null ? p : shape.core;
-    }
-
-    private static int clamp(int v, int lo, int hi) {
-        return v < lo ? lo : (v > hi ? hi : v);
     }
 
     private static double sqr(double v) {
