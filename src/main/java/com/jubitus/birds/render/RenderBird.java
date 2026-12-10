@@ -3,10 +3,10 @@ package com.jubitus.birds.render;
 import com.jubitus.birds.flight.ClientBird;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
 
 
 public class RenderBird extends RenderLivingBase<ClientBird> {
@@ -32,7 +32,8 @@ public class RenderBird extends RenderLivingBase<ClientBird> {
 
     @Override
     protected void applyRotations(ClientBird entity, float ageInTicks, float rotationYaw, float partialTicks) {
-        float yaw = entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
+        // Shortest way round: across the ±180° seam a plain lerp spins the bird a full turn in one frame.
+        float yaw = entity.prevRotationYaw + MathHelper.wrapDegrees(entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
         float pitch = entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
         float roll = entity.getRoll(partialTicks);
 

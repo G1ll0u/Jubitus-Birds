@@ -1,6 +1,7 @@
 package com.jubitus.birds.flight;
 
 
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class BirdOrientation {
@@ -45,9 +46,9 @@ public class BirdOrientation {
     }
 
     private static float approachAngle(float current, float target, float maxStep) {
-        float delta = wrapDegrees(target - current);
-        if (Math.abs(delta) <= maxStep) return target;
-        return current + Math.signum(delta) * maxStep;
+        float delta = MathHelper.wrapDegrees(target - current);
+        if (Math.abs(delta) <= maxStep) return MathHelper.wrapDegrees(target);
+        return MathHelper.wrapDegrees(current + Math.signum(delta) * maxStep);
     }
 
     private static float approach(float current, float target, float maxStep) {
@@ -56,12 +57,6 @@ public class BirdOrientation {
         return current + Math.signum(delta) * maxStep;
     }
 
-    private static float wrapDegrees(float deg) {
-        deg = deg % 360.0f;
-        if (deg >= 180.0f) deg -= 360.0f;
-        if (deg < -180.0f) deg += 360.0f;
-        return deg;
-    }
 
     public void setTargetRoll(float targetRollDeg, float maxStepDeg) {
         rollDeg = approach(lastRoll, targetRollDeg, maxStepDeg);
