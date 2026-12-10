@@ -37,7 +37,6 @@ public class GuiSpeciesListScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        com.jubitus.birds.gui.GuiGlStateReset.reset();
 
         this.drawBackground(0); // ✅ REPLACE drawDefaultBackground() with this
 
@@ -53,7 +52,6 @@ public class GuiSpeciesListScreen extends GuiScreen {
 
         super.drawScreen(mouseX, mouseY, partialTicks);
 
-        com.jubitus.birds.gui.GuiGlStateReset.reset();
     }
 
 

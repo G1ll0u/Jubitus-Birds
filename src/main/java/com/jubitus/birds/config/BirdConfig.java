@@ -13,8 +13,6 @@ import java.util.Set;
 
 public class BirdConfig {
 
-    public static double loftBaseThickness = 0.22;
-    public static double loftCapOffset = 0.06;
 
 
     public static boolean underwaterMuffleEnabled = true;
@@ -96,11 +94,6 @@ public class BirdConfig {
         if (farCallVolumeBoost < 1.0) farCallVolumeBoost = 1.0;
         if (farCallVolumeBoost > 4.0) farCallVolumeBoost = 4.0;
 
-// clamps (optional safety)
-        if (loftBaseThickness < 0.05) loftBaseThickness = 0.05;
-        if (loftBaseThickness > 0.80) loftBaseThickness = 0.80;
-        if (loftCapOffset < 0.0) loftCapOffset = 0.0;
-        if (loftCapOffset > 0.30) loftCapOffset = 0.30;
 
         DIMENSION_BLACKLIST_SET.clear();
         for (int dim : dimensionBlacklist) {

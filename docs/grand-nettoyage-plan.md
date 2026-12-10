@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phases 0–6 done.
+**Status (2026-12-04)**: validated by the user; phases 0–7 done.
 
 ## Goal
 
@@ -152,12 +152,18 @@ out over the last quarter of the render distance) instead of relying on the fog,
 spawn point (B5). Environment multiplier applied once, in the species pick, where its missing share means "no bird"
 (frequency only, user's choice; B6). 48 / 128 kept; the six cell/window/border options removed (user's choices).
 
-### Phase 7 — Rendering — status: todo
+### Phase 7 — Rendering — status: done
 
 One mesh builder for game and GUI preview; no per-frame settings copy; GL state audit of `RenderBird`/`CompiledMesh`
 (lighting, cull, texture toggles) — lead for the rare graphic glitches the user sees; `GuiGlStateReset` removed if the
 audit makes it useless.
 Visible: preview identical to the game; glitches hopefully gone (to watch).
+Done. The user's glitches were the yaw wrap (fixed before the phase). `BirdMesh` is the one builder (triangles, flat
+normals for shader packs, textured hull + optional coloured core); `Shape` caches LODs and meshes, so no per-frame
+settings copy or hash. Head and tail caps were wound inward (culled in game): fixed. The GUI preview's
+`glPushAttrib/glPopAttrib` desynced `GlStateManager`'s cache (texture binding, colour...): removed with
+`GuiGlStateReset`; the preview draws once with front-face culling (the GUI projection mirrors). Dead
+`loftBaseThickness/loftCapOffset` removed. No frustum culling for birds: not needed so far (user: smooth).
 
 ### Phase 8 — Config to jubiconfig — status: todo
 

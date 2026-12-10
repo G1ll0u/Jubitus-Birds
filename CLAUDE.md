@@ -36,6 +36,6 @@ Player-visible changes go into `docs/changelogs/<version>.md` (format of Travell
 | `spawn/` | `BirdManager` (client tick: purge, flocks, spawn), `BirdSpawner` (edge of the loaded area, fill after arrival), `BirdSpawnController` (soft target, caps, cooldowns) |
 | `environment/` | `BirdTime` (day flag), `BirdEnvironment` (weather/time multipliers, applied once) |
 | `species/` | `SpeciesProfile` (file model), `BirdSpecies` (loaded species: day/night profiles, textures, biome sets), migration, loader, registry (species pick per biome), biome resolvers, default extraction |
-| `render/` | `RenderBird`, `ModelBird` (LOD), `BirdSilhouetteCache` (PNG → profile), `BirdMeshStateCache` (game mesh), `LoftedBirdMesh` (GUI preview mesh) |
+| `render/` | `RenderBird`, `ModelBird` (LOD, fade), `BirdSilhouetteCache` (PNG → `SilhouetteProfile`; each `Shape` caches its LODs and meshes), `BirdMesh` (the one body builder, game and GUI preview) |
 | `client/sound/` | `BirdSoundSystem`, resource pack, call limiter, `BirdCallSound` (occlusion when SoundPhysics is absent) |
 | `client/gui/` | species list + JSON editor (mod options button), Forge config screen |

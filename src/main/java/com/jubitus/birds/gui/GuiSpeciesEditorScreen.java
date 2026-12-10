@@ -354,7 +354,6 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        com.jubitus.birds.gui.GuiGlStateReset.reset();
         this.drawDefaultBackground();
 
 
@@ -379,7 +378,6 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
         }
 
         drawEntryTooltips(mouseX, mouseY);
-        com.jubitus.birds.gui.GuiGlStateReset.reset();
     }
 
     @Override
