@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phases 0–9 done.
+**Status (2026-12-04)**: validated by the user; all phases done (archived).
 
 ## Goal
 
@@ -188,10 +188,11 @@ mostly differ; only common_tern's 4 flock files and one each for harrier and kes
 (removing them would need a flock→single fallback for a few hundred kB). The harrier `.pxo` (image editor project)
 moved to `art/harrier/`, out of the jar.
 
-### Phase 10 — Wrap-up — status: todo
+### Phase 10 — Wrap-up — status: done
 
 `CLAUDE.md` Code map and single authorities (`BirdTime`, `Terrain`, `BirdFlight`, spawner, species profile), memory
 update, version bump, release notes, plan to `docs/archive/`.
+Done: version 1.2.0, README rewritten, `docs/changelogs/1.2.0.md` complete, plan archived. No memory to update.
 
 ## Later (out of this plan)
 

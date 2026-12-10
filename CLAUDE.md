@@ -3,15 +3,15 @@
 Client-only Minecraft 1.12.2 Forge mod: decorative birds flying high above the player, procedural 3D bodies lofted from
 a PNG silhouette, flocking, per-species calls. Shared rules for all mods: `~/IdeaProjects/CLAUDE.md`.
 
-**Ongoing**: `docs/grand-nettoyage-plan.md` (big cleanup, phase by phase). Read its status before structural work; the
-code map below will be rewritten at its end.
+History of the 1.2.0 cleanup and ideas for later: `docs/archive/grand-nettoyage-plan.md` ("Later" section).
 
 Player-visible changes go into `docs/changelogs/<version>.md` (format of Travellers' `docs/release-notes/b0.7.5.md`).
 
 ## Facts that are easy to get wrong
 
 - Client only: `CommonProxy` is empty, birds are global entities (`World.addWeatherEffect`, like lightning: ticked and
-  drawn whether their chunk is loaded or not, never in the client spawn queue), nothing is saved or sent. Not in `devenv/deploy.conf` (never deployed to the test server).
+  drawn whether their chunk is loaded or not, never in the client spawn queue), nothing is saved or sent. Not in
+  `devenv/deploy.conf` (never deployed to the test server).
 - Over a chunk the client has not loaded, `World.getHeight` returns 0 (`Terrain` answers NaN), a normal entity is
   neither ticked nor drawn, and `isBlockLoaded` is false at any y ≥ 256. `world.isDaytime()` is
   frozen on the client (`skylightSubtracted` is only computed when the `WorldClient` is created).
@@ -32,7 +32,16 @@ Player-visible changes go into `docs/changelogs/<version>.md` (format of Travell
   button opens the species list, whose Settings button opens jubiconfig; `/jubitusbirds config` too.
 - Player text: `assets/jubitusbirds/lang/en_us.lang` (the species editor GUI still has hard-coded English).
 
-## Code map (pre-cleanup)
+## One place for each answer
+
+- Day or night: `BirdTime.isDay(world)`. Weather and time-of-day multipliers: `BirdEnvironment` (applied once).
+- Ground height: `Terrain` (per-tick cache, NaN over unloaded chunks); never `World.getHeight` directly.
+- Bird movement: `BirdFlight` (no Minecraft entity code; a future server entity reuses it). `ClientBird` only wires it.
+- Where and when birds appear or leave: `BirdSpawner` + `BirdSpawnController`, removal in `BirdManager`.
+- Species settings: `SpeciesProfile` (the file model, defaults in its fields); `BirdSpecies.profile(isDay)` per tick.
+- Bird body: `BirdMesh`, for the game and the editor preview.
+
+## Code map
 
 | Where | What |
 |---|---|
