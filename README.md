@@ -1,5 +1,7 @@
 ## Jubitus Birds
 
+**Downloads** : https://www.curseforge.com/minecraft/mc-mods/jubitus-birds
+
 Client-only Minecraft 1.12.2 Forge mod: birds flying in the sky around you, purely decorative. Not needed on the
 server, and you can join servers that don't have it.
 
