@@ -39,6 +39,8 @@ public class ClientBird extends EntityLivingBase {
     private long flockId = 0L;
 
     public byte renderLod = -1;
+    /** Ticks since the world last updated this bird; counted by the manager, reset in onUpdate. */
+    public int idleTicks;
 
     private float rollDeg;
     private float prevRollDeg;
@@ -108,6 +110,7 @@ public class ClientBird extends EntityLivingBase {
         this.prevRotationYaw = this.rotationYaw;
         this.prevRotationPitch = this.rotationPitch;
         this.prevRollDeg = this.rollDeg;
+        this.idleTicks = 0;
 
         profile = species.profile(BirdTime.isDay(world));
 

@@ -46,7 +46,7 @@ final class BirdSpawner {
 
         boolean isDay = BirdTime.isDay(world);
         BirdSpecies species = BirdSpeciesRegistry.pick(world, world.getBiome(new BlockPos(x, 0, z)), rng, isDay,
-                budget::canStart);
+                s -> budget.canStart(s, fill));
         if (species == null) return;
         SpeciesProfile view = species.profile(isDay);
 
@@ -125,7 +125,7 @@ final class BirdSpawner {
     /** Over a real chunk (else the client parks the entity, frozen), within the species' height range and sky rule. */
     private static boolean canPlace(World world, SpeciesProfile view, Vec3d pos) {
         BlockPos bp = new BlockPos(pos);
-        if (!world.isBlockLoaded(bp, false)) return false;
+        if (!world.isBlockLoaded(new BlockPos(pos.x, 0, pos.z), false)) return false;
         if (bp.getY() < view.spawning.heightRange[0] || bp.getY() > view.spawning.heightRange[1]) return false;
         return !view.spawning.needsSky || world.canSeeSky(bp);
     }

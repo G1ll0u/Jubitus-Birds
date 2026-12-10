@@ -91,7 +91,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         sender.sendMessage(green(new TextComponentTranslation("jubitusbirds.command.playsound.played", rl.toString())));
     }
 
-    /** Live = ticked by the world; queued = refused by an unloaded chunk, frozen in the client spawn queue. */
+    /** Live = ticked by the world; queued = not ticked (the client's spawn queue), removed by the manager after 2 s. */
     private static void debug(ICommandSender sender) {
         Minecraft mc = Minecraft.getMinecraft();
         World world = mc.world;
@@ -109,7 +109,8 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         }
 
         sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.debug.totals",
-                live, queued, BirdConfig.softTargetBirdsAroundPlayer, BirdConfig.maxBirdsAroundPlayer));
+                live, queued, BirdManager.INSTANCE.frozenRemovedForDebug(),
+                BirdConfig.softTargetBirdsAroundPlayer, BirdConfig.maxBirdsAroundPlayer));
         sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.debug.time",
                 world.getWorldTime() % 24000L, String.valueOf(BirdTime.isDay(world))));
         for (Map.Entry<String, int[]> e : bySpecies.entrySet()) {

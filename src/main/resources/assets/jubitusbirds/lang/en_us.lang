@@ -4,5 +4,5 @@ jubitusbirds.command.playsound.usage=/jubitusbirds playsound <species> [single|f
 jubitusbirds.command.playsound.none=No %2$s sounds for species '%1$s'.
 jubitusbirds.command.playsound.keys=Species with sounds: %s
 jubitusbirds.command.playsound.played=Played %s
-jubitusbirds.command.debug.totals=Birds: %s flying, %s stuck in unloaded chunks (soft target %s, max %s)
+jubitusbirds.command.debug.totals=Birds: %s flying, %s frozen (%s frozen ones removed since joining; soft target %s, max %s)
 jubitusbirds.command.debug.time=Time of day: %s, birds think it is day: %s

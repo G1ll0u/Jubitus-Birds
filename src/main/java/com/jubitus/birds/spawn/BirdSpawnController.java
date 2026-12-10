@@ -39,10 +39,11 @@ public class BirdSpawnController {
         return globalRemaining > 0 && rng.nextDouble() < attemptChance;
     }
 
-    /** Not on cooldown and below its own cap. */
-    public boolean canStart(BirdSpecies species) {
+    /** Below its own cap and, unless ignored (filling the area), not on cooldown. */
+    public boolean canStart(BirdSpecies species, boolean ignoreCooldown) {
         Long until = cooldownUntilTick.get(species.folderName);
-        return globalRemaining > 0 && (until == null || now >= until) && remaining(species) > 0;
+        boolean cooled = ignoreCooldown || until == null || now >= until;
+        return globalRemaining > 0 && cooled && remaining(species) > 0;
     }
 
     private int remaining(BirdSpecies species) {
