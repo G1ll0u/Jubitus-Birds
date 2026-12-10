@@ -10,10 +10,10 @@ Player-visible changes go into `docs/changelogs/<version>.md` (format of Travell
 
 ## Facts that are easy to get wrong
 
-- Client only: `CommonProxy` is empty, birds are added with `WorldClient.addEntityToWorld` under negative ids, nothing
-  is saved or sent. Not in `devenv/deploy.conf` (never deployed to the test server).
-- A bird placed over a chunk the client has not loaded is refused by `World.spawnEntity` and parked in
-  `WorldClient.entitySpawnQueue`: not ticked, not rendered. `World.getHeight` returns 0 there. `world.isDaytime()` is
+- Client only: `CommonProxy` is empty, birds are global entities (`World.addWeatherEffect`, like lightning: ticked and
+  drawn whether their chunk is loaded or not, never in the client spawn queue), nothing is saved or sent. Not in `devenv/deploy.conf` (never deployed to the test server).
+- Over a chunk the client has not loaded, `World.getHeight` returns 0 (`Terrain` answers NaN), a normal entity is
+  neither ticked nor drawn, and `isBlockLoaded` is false at any y ≥ 256. `world.isDaytime()` is
   frozen on the client (`skylightSubtracted` is only computed when the `WorldClient` is created).
 - Species live in `config/jubitusbirds/species/<folder>/` (`properties.json`, `textures/*.png`, `sounds_single/*.ogg`,
   `sounds_flock/*.ogg`). `properties.json` is format 2 (`SpeciesProfile`: seconds, blocks/s, `[min, max]` ranges;

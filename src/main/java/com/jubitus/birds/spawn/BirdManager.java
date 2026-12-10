@@ -12,7 +12,6 @@ import com.jubitus.birds.flight.SpatialHash;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -25,7 +24,8 @@ public class BirdManager {
     private static final int FILL_TICKS = 200;
     private static final double TELEPORT_DISTANCE = 64.0;
     private static final int FILL_ATTEMPTS = 6;
-    private static final int MAX_IDLE_TICKS = 40;
+    /** Past the render distance (where the fog ends) plus this, a bird is removed. */
+    private static final double DESPAWN_MARGIN = 32.0;
 
     public static BirdManager INSTANCE;
 
@@ -38,13 +38,11 @@ public class BirdManager {
 
     private WorldClient currentWorld;
     private Terrain terrain;
-    private int nextRuntimeEntityId = -100000;
     private Vec3d lastPlayerPos;
     /** Until this tick the whole loaded area is filled, not only its edge: just after joining, changing dimension or teleporting. */
     private long fillUntilTick;
     /** Own counter: the client's world time follows server time packets and can skip values. */
     private long ticks;
-    private int frozenRemoved;
 
     public BirdManager() {
         INSTANCE = this;
@@ -84,7 +82,6 @@ public class BirdManager {
         if (currentWorld != worldClient) {
             clearAllBirds();
             currentWorld = worldClient;
-            frozenRemoved = 0;
             fillUntilTick = now + FILL_TICKS;
         } else if (lastPlayerPos != null && playerPos.squareDistanceTo(lastPlayerPos) > TELEPORT_DISTANCE * TELEPORT_DISTANCE) {
             fillUntilTick = now + FILL_TICKS;
@@ -94,7 +91,7 @@ public class BirdManager {
         BirdSoundSystem.tickCleanup();
         terrainFor(worldClient).clear();
 
-        purgeDeadAndOutside(worldClient, player);
+        purgeDeadAndFar(worldClient, player);
         rebuildSpatial();
         tickFlocks(worldClient);
         cleanupFlocks();
@@ -107,14 +104,8 @@ public class BirdManager {
         BirdSoundSystem.stopAll();
         BirdCallLimiter.clearAll();
 
-        if (currentWorld != null) {
-            for (ClientBird bird : birdsById.values()) {
-                if (bird != null) {
-                    currentWorld.removeEntityFromWorld(bird.getEntityId());
-                    bird.setDead();
-                }
-            }
-        }
+        for (ClientBird bird : birdsById.values()) bird.setDead();
+        if (currentWorld != null) currentWorld.weatherEffects.removeAll(birdsById.values());
 
         birdsById.clear();
         flocksById.clear();
@@ -122,25 +113,18 @@ public class BirdManager {
         spawnController.resetAllCooldowns();
     }
 
-    /**
-     * Removes dead birds, birds past the render distance or over a chunk the client does not have, and birds the world
-     * stopped updating (the client parks them in a queue it may never retry).
-     */
-    private void purgeDeadAndOutside(WorldClient world, EntityPlayer player) {
-        double maxDist = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16.0 + 16.0;
+    /** Removes dead birds and birds past the render distance, where the fog already hides them. */
+    private void purgeDeadAndFar(WorldClient world, EntityPlayer player) {
+        double maxDist = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16.0 + DESPAWN_MARGIN;
         double maxDist2 = maxDist * maxDist;
 
         Iterator<ClientBird> it = birdsById.values().iterator();
         while (it.hasNext()) {
             ClientBird bird = it.next();
-            Vec3d p = bird.flight.pos;
-            double dx = p.x - player.posX, dz = p.z - player.posZ;
-            boolean outside = dx * dx + dz * dz > maxDist2 || !world.isBlockLoaded(new BlockPos(p.x, 0, p.z), false);
-            boolean frozen = ++bird.idleTicks > MAX_IDLE_TICKS;
-            if (frozen && !outside) frozenRemoved++;
-            if (bird.isDead || bird.world != world || outside || frozen) {
+            bird.idleTicks++;
+            double dx = bird.flight.pos.x - player.posX, dz = bird.flight.pos.z - player.posZ;
+            if (bird.isDead || bird.world != world || dx * dx + dz * dz > maxDist2) {
                 BirdSoundSystem.stopForBird(bird.getId());
-                world.removeEntityFromWorld(bird.getEntityId());
                 bird.setDead();
                 it.remove();
             }
@@ -203,14 +187,12 @@ public class BirdManager {
         for (ClientBird bird : born) addBirdToWorld(world, bird);
     }
 
+    /**
+     * Birds join the world as global entities, like lightning: ticked and drawn wherever they are, loaded chunk or not,
+     * and never parked in the client's spawn queue. The world drops them once dead.
+     */
     private void addBirdToWorld(WorldClient world, ClientBird bird) {
-        int runtimeId = nextRuntimeEntityId--;
-        if (nextRuntimeEntityId > -1) {
-            nextRuntimeEntityId = -100000;
-        }
-
-        world.addEntityToWorld(runtimeId, bird);
-        birdsById.put(bird.getId(), bird);
+        if (world.addWeatherEffect(bird)) birdsById.put(bird.getId(), bird);
     }
 
     public Flock getFlock(long flockId) {
@@ -230,11 +212,6 @@ public class BirdManager {
     public Terrain terrainFor(World world) {
         if (terrain == null || terrain.world() != world) terrain = new Terrain(world);
         return terrain;
-    }
-
-    /** Birds removed because the world stopped updating them while over a loaded chunk, since joining. */
-    public int frozenRemovedForDebug() {
-        return frozenRemoved;
     }
 
     public Collection<ClientBird> getAllBirdsForDebug() {

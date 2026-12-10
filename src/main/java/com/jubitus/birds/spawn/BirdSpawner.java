@@ -17,13 +17,14 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Places new birds over chunks the client really has: near the edge of that area, so they fly in from afar,
- * or anywhere in it right after arriving (fill).
+ * Places new birds just past the render distance, where the fog hides them, so they fly in from afar; or anywhere
+ * within it right after arriving (fill). Over a chunk the client does not have, the ground height comes from the
+ * last loaded chunk on the way.
  */
 final class BirdSpawner {
 
     private static final double MIN_DISTANCE = 32.0;
-    private static final double EDGE_DEPTH = 32.0;
+    private static final double EDGE_DEPTH = 16.0;
 
     private final Random rng = new Random();
 
@@ -35,14 +36,15 @@ final class BirdSpawner {
     void attempt(World world, Terrain terrain, double px, double pz, int viewChunks, boolean fill,
                  BirdSpawnController budget, List<ClientBird> birdsOut, Map<Long, Flock> flocksOut) {
         double angle = rng.nextDouble() * Math.PI * 2.0;
-        double edge = loadedEdge(world, px, pz, angle, viewChunks * 16.0);
-        if (edge < MIN_DISTANCE + EDGE_DEPTH) return;
-
+        double cos = Math.cos(angle), sin = Math.sin(angle);
+        double viewDist = viewChunks * 16.0;
         double dist = fill
-                ? Math.sqrt(BirdMath.lerp(MIN_DISTANCE * MIN_DISTANCE, edge * edge, rng.nextDouble()))
-                : edge - rng.nextDouble() * EDGE_DEPTH;
-        double x = px + Math.cos(angle) * dist;
-        double z = pz + Math.sin(angle) * dist;
+                ? Math.sqrt(BirdMath.lerp(MIN_DISTANCE * MIN_DISTANCE, viewDist * viewDist, rng.nextDouble()))
+                : viewDist + rng.nextDouble() * EDGE_DEPTH;
+        double ground = groundAlong(terrain, px, pz, cos, sin, dist);
+        if (Double.isNaN(ground)) return;
+        double x = px + cos * dist;
+        double z = pz + sin * dist;
 
         boolean isDay = BirdTime.isDay(world);
         BirdSpecies species = BirdSpeciesRegistry.pick(world, world.getBiome(new BlockPos(x, 0, z)), rng, isDay,
@@ -54,25 +56,23 @@ final class BirdSpawner {
         Vec3d side = new Vec3d(-inward.z, 0, inward.x);
 
         boolean any = rng.nextDouble() < view.spawning.flockChance
-                ? spawnFlock(world, terrain, species, view, x, z, fill, inward, side, budget, birdsOut, flocksOut)
-                : spawnSingles(world, terrain, species, view, x, z, fill, inward, side, budget, birdsOut);
+                ? spawnFlock(world, species, view, x, z, ground, fill, inward, side, budget, birdsOut, flocksOut)
+                : spawnSingles(world, terrain, species, view, x, z, ground, fill, inward, side, budget, birdsOut);
         if (any) budget.markSpawned(species);
     }
 
-    /** Distance to the outermost loaded chunk in that direction, within the render distance; 0 if none. */
-    private static double loadedEdge(World world, double px, double pz, double angle, double maxDist) {
-        double cos = Math.cos(angle), sin = Math.sin(angle);
-        for (double r = maxDist - 8.0; r >= MIN_DISTANCE; r -= 16.0) {
-            if (world.isBlockLoaded(new BlockPos(px + cos * r, 0, pz + sin * r), false)) return r;
+    /** Ground height at that distance along the ray, or at the last loaded point before it; NaN if none. */
+    private static double groundAlong(Terrain terrain, double px, double pz, double cos, double sin, double dist) {
+        for (double r = dist; r >= MIN_DISTANCE; r -= 16.0) {
+            double g = terrain.groundY(px + cos * r, pz + sin * r);
+            if (!Double.isNaN(g)) return g;
         }
-        return 0.0;
+        return Double.NaN;
     }
 
-    private boolean spawnFlock(World world, Terrain terrain, BirdSpecies species, SpeciesProfile view,
-                               double x, double z, boolean fill, Vec3d inward, Vec3d side,
+    private boolean spawnFlock(World world, BirdSpecies species, SpeciesProfile view,
+                               double x, double z, double ground, boolean fill, Vec3d inward, Vec3d side,
                                BirdSpawnController budget, List<ClientBird> birdsOut, Map<Long, Flock> flocksOut) {
-        double ground = terrain.groundY(x, z);
-        if (Double.isNaN(ground)) return false;
         Vec3d centre = new Vec3d(x, ground + pickAltitude(view), z);
         Vec3d dir = heading(fill, inward, side);
         double speed = pickSpeed(view);
@@ -101,7 +101,7 @@ final class BirdSpawner {
 
     /** Lone birds, each a little apart around the spawn point. */
     private boolean spawnSingles(World world, Terrain terrain, BirdSpecies species, SpeciesProfile view,
-                                 double x, double z, boolean fill, Vec3d inward, Vec3d side,
+                                 double x, double z, double ground, boolean fill, Vec3d inward, Vec3d side,
                                  BirdSpawnController budget, List<ClientBird> birdsOut) {
         int count = 1 + rng.nextInt(Math.max(1, view.spawning.singlesMax));
         boolean any = false;
@@ -110,9 +110,7 @@ final class BirdSpawner {
             double a = rng.nextDouble() * Math.PI * 2.0;
             double bx = x + Math.cos(a) * spread;
             double bz = z + Math.sin(a) * spread;
-            double ground = terrain.groundY(bx, bz);
-            if (Double.isNaN(ground)) continue;
-            Vec3d pos = new Vec3d(bx, ground + pickAltitude(view), bz);
+            Vec3d pos = new Vec3d(bx, terrain.groundY(bx, bz, ground) + pickAltitude(view), bz);
             if (!canPlace(world, view, pos)) continue;
             if (!budget.consumeOne(species)) break;
 
@@ -122,12 +120,12 @@ final class BirdSpawner {
         return any;
     }
 
-    /** Over a real chunk (else the client parks the entity, frozen), within the species' height range and sky rule. */
+    /** Within the species' height range and, where the chunk is known, under open sky. */
     private static boolean canPlace(World world, SpeciesProfile view, Vec3d pos) {
         BlockPos bp = new BlockPos(pos);
-        if (!world.isBlockLoaded(new BlockPos(pos.x, 0, pos.z), false)) return false;
         if (bp.getY() < view.spawning.heightRange[0] || bp.getY() > view.spawning.heightRange[1]) return false;
-        return !view.spawning.needsSky || world.canSeeSky(bp);
+        if (!view.spawning.needsSky || !world.isBlockLoaded(new BlockPos(pos.x, 0, pos.z), false)) return true;
+        return world.canSeeSky(bp);
     }
 
     /** Edge birds head roughly towards the player; fill birds anywhere. */

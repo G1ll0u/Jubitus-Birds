@@ -142,10 +142,12 @@ Replaces `FlockSpawner` cells/windows and the ring: spawn point inside the loade
 not only the client setting), biome at that point, one environment multiplier (B5, B6), despawn just outside the loaded
 area without the age loophole (B2, B3). Runs a few times per second, not every tick.
 Visible: more birds actually flying, no pop-in, species match the biome under them → main in-game check of the plan.
-Done. `BirdSpawner` replaces `FlockSpawner`: one attempt per second at the outermost loaded chunk within the render
-distance (found by walking in from the render distance), or up to 6 attempts every half second anywhere in that area
-for 10 s after joining, changing world or a jump of more than 64 blocks (user's choice). Every bird is placed over a
-real chunk; birds are removed past the render distance or over a missing chunk (B2, B3; `ageTicks` gone). Biome at the
+Done. Birds are global entities (`addWeatherEffect`): ticked and drawn over unloaded chunks too, no spawn queue (B3;
+first try, placing them over loaded chunks only, still left birds frozen and made them vanish at the loaded edge).
+`BirdSpawner` replaces `FlockSpawner`: one attempt per second just past the render distance (in the fog), ground taken
+from the last loaded chunk on the way (B2), or up to 6 attempts every half second anywhere within it, cooldowns
+ignored, for 10 s after joining, changing world or a jump of more than 64 blocks (user's choice). Removed past the
+render distance + 32 (`ageTicks` gone). The global entity loop does no frustum culling (phase 7). Biome at the
 spawn point (B5). Environment multiplier applied once, in the species pick, where its missing share means "no bird"
 (frequency only, user's choice; B6). 48 / 128 kept; the six cell/window/border options removed (user's choices).
 

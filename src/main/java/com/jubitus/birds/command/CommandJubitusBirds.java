@@ -91,7 +91,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         sender.sendMessage(green(new TextComponentTranslation("jubitusbirds.command.playsound.played", rl.toString())));
     }
 
-    /** Live = ticked by the world; queued = not ticked (the client's spawn queue), removed by the manager after 2 s. */
+    /** Frozen = not updated by the world for a second; should always be 0 (probe). */
     private static void debug(ICommandSender sender) {
         Minecraft mc = Minecraft.getMinecraft();
         World world = mc.world;
@@ -100,7 +100,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         Map<String, int[]> bySpecies = new TreeMap<>();
         int live = 0, queued = 0;
         for (ClientBird b : BirdManager.INSTANCE.getAllBirdsForDebug()) {
-            boolean ticked = world.loadedEntityList.contains(b);
+            boolean ticked = b.idleTicks <= 20;
             if (ticked) live++;
             else queued++;
             String name = (b.species != null) ? b.species.folderName : "?";
@@ -109,8 +109,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         }
 
         sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.debug.totals",
-                live, queued, BirdManager.INSTANCE.frozenRemovedForDebug(),
-                BirdConfig.softTargetBirdsAroundPlayer, BirdConfig.maxBirdsAroundPlayer));
+                live, queued, BirdConfig.softTargetBirdsAroundPlayer, BirdConfig.maxBirdsAroundPlayer));
         sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.debug.time",
                 world.getWorldTime() % 24000L, String.valueOf(BirdTime.isDay(world))));
         for (Map.Entry<String, int[]> e : bySpecies.entrySet()) {

@@ -39,7 +39,7 @@ public class ClientBird extends EntityLivingBase {
     private long flockId = 0L;
 
     public byte renderLod = -1;
-    /** Ticks since the world last updated this bird; counted by the manager, reset in onUpdate. */
+    /** Ticks since the world last updated this bird (counted by the manager, reset in onUpdate); read by the debug command. */
     public int idleTicks;
 
     private float rollDeg;
