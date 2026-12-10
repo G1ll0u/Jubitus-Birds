@@ -147,7 +147,8 @@ first try, placing them over loaded chunks only, still left birds frozen and mad
 `BirdSpawner` replaces `FlockSpawner`: one attempt per second just past the render distance (in the fog), ground taken
 from the last loaded chunk on the way (B2), or up to 6 attempts every half second anywhere within it, cooldowns
 ignored, for 10 s after joining, changing world or a jump of more than 64 blocks (user's choice). Removed past the
-render distance + 32 (`ageTicks` gone). The global entity loop does no frustum culling (phase 7). Biome at the
+render distance + 32 (`ageTicks` gone). The global entity loop does no frustum culling (phase 7). Birds fade themselves (`ModelBird.fadeAlpha`: in over 1 s,
+out over the last quarter of the render distance) instead of relying on the fog, which fog-removing mods disable. Biome at the
 spawn point (B5). Environment multiplier applied once, in the species pick, where its missing share means "no bird"
 (frequency only, user's choice; B6). 48 / 128 kept; the six cell/window/border options removed (user's choices).
 

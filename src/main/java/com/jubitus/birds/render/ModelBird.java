@@ -7,6 +7,7 @@ import com.jubitus.birds.species.BirdSpecies;
 import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 
@@ -25,6 +26,7 @@ public class ModelBird extends ModelBase {
     private static final double CORE_MAX_DIST2 = 64.0 * 64.0;
     private static final int HALF_W_BIN_MIN = 16;
     private static final int HALF_W_BIN_MAX = 32;
+    private static final float FADE_IN_TICKS = 20.0f;
 
     @Override
     public void render(Entity entity,
@@ -52,12 +54,16 @@ public class ModelBird extends ModelBase {
         double dz = bird.posZ - Minecraft.getMinecraft().getRenderManager().viewerPosZ;
         double dist2 = dx * dx + dy * dy + dz * dz;
 
+        float alpha = fadeAlpha(bird, dx, dz);
+        if (alpha <= 0.0f) return;
+
         byte lod = pickLodHysteresis(bird, dist2);
 
         LoftedBirdMesh.SilhouetteProfile outer = pickOuterProfile(tex, sil, shape, lod);
         if (outer == null) return;
 
-        boolean includeCore = shape.core != null && lod <= LOD_MED && dist2 <= CORE_MAX_DIST2;
+        // the core's colour is baked into its vertices and cannot fade: left out while fading
+        boolean includeCore = shape.core != null && lod <= LOD_MED && dist2 <= CORE_MAX_DIST2 && alpha >= 1.0f;
         LoftedBirdMesh.SilhouetteProfile core = includeCore ? pickCoreProfile(tex, sil, shape, lod) : null;
 
         double time = Minecraft.getMinecraft().world.getTotalWorldTime() + Minecraft.getMinecraft().getRenderPartialTicks();
@@ -77,7 +83,28 @@ public class ModelBird extends ModelBase {
                 includeCore
         );
 
-        mesh.draw(includeCore);
+        if (alpha >= 1.0f) {
+            mesh.draw(includeCore);
+            return;
+        }
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlStateManager.color(1.0f, 1.0f, 1.0f, alpha);
+        mesh.draw(false);
+        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+        GlStateManager.disableBlend();
+    }
+
+    /**
+     * Birds fade in when they appear and fade out towards the render distance by themselves, so they never pop,
+     * whether the fog is there or not (Distant Horizons and similar mods remove it). They appear and leave past it.
+     */
+    private static float fadeAlpha(ClientBird bird, double dx, double dz) {
+        float age = (bird.ticksExisted + Minecraft.getMinecraft().getRenderPartialTicks()) / FADE_IN_TICKS;
+        double end = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16.0 - 8.0;
+        double start = end - Math.max(32.0, end * 0.25);
+        double byDistance = (end - Math.sqrt(dx * dx + dz * dz)) / (end - start);
+        return (float) MathHelper.clamp(Math.min(age, byDistance), 0.0, 1.0);
     }
 
     private static byte pickLodHysteresis(ClientBird bird, double dist2) {
