@@ -2,7 +2,7 @@ package com.jubitus.birds.spawn;
 
 import com.jubitus.birds.flight.ClientBird;
 
-import com.jubitus.birds.config.BirdConfig;
+import com.jubitus.birds.config.BirdsConfig;
 import com.jubitus.birds.sound.BirdCallLimiter;
 import com.jubitus.birds.sound.BirdSoundSystem;
 import com.jubitus.birds.flight.BirdFlight;
@@ -70,7 +70,7 @@ public class BirdManager {
         if (mc.isGamePaused()) return; // the world is not updated: birds would look frozen
 
         int dim = worldClient.provider.getDimension();
-        if (BirdConfig.isDimensionBlacklisted(dim)) {
+        if (BirdsConfig.isDimensionExcluded(dim)) {
             if (!birdsById.isEmpty()) {
                 clearAllBirds();
             }
@@ -175,7 +175,7 @@ public class BirdManager {
         boolean fill = now < fillUntilTick;
         if (now % (fill ? 10 : 20) != 0) return;
 
-        spawnController.begin(birdsById.values(), now, BirdConfig.softTargetBirdsAroundPlayer, BirdConfig.maxBirdsAroundPlayer);
+        spawnController.begin(birdsById.values(), now, BirdsConfig.BIRDS.targetBirds, BirdsConfig.BIRDS.maxBirds);
         int viewChunks = Minecraft.getMinecraft().gameSettings.renderDistanceChunks;
         Terrain t = terrainFor(world);
         List<ClientBird> born = new ArrayList<>();

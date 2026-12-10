@@ -3,5 +3,10 @@
 apply from: 'gradle/scripts/devenv.gradle'
 
 dependencies {
+    shade files('libs/jubiconfig-2.8.0.jar')
     compileOnly files('libs/soundphysics-1.1.17.jar')
+}
+
+tasks.named('shadowJar').configure {
+    relocate 'com.jubitus.jubiconfig', 'com.jubitus.jubitusbirds.shadow.jubiconfig'
 }

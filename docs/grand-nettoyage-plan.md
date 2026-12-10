@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phases 0–7 done.
+**Status (2026-12-04)**: validated by the user; phases 0–8 done.
 
 ## Goal
 
@@ -165,11 +165,16 @@ settings copy or hash. Head and tail caps were wound inward (culled in game): fi
 `GuiGlStateReset`; the preview draws once with front-face culling (the GUI projection mirrors). Dead
 `loftBaseThickness/loftCapOffset` removed. No frustum culling for birds: not needed so far (user: smooth).
 
-### Phase 8 — Config to jubiconfig — status: todo
+### Phase 8 — Config to jubiconfig — status: done
 
 Global settings registered with jubiconfig (shaded, relocated); `BirdConfig` and the Forge GUI factory wiring adapted;
 field list pruned with the user. Old `jubitusbirds/jubitusbirds.cfg` values read once if cheap (decide at the phase).
 Visible: new config screen; the mod options button still opens the species list (to confirm).
+Done. `BirdsConfig` (jubiconfig 2.8.0, client-only) replaces `JubitusBirdsConfig` + `BirdConfig` + `ConfigEventHandler` +
+`JubitusMainConfigGui`. User's choices: 4 plain settings (target, max, excluded dimensions, volume) + underwater muffle,
+the 9 technical sound settings `@ConfigAdvanced`; old `.cfg` not imported; Mod Options keeps the species list (its
+Settings button opens jubiconfig) plus `/jubitusbirds config`. Also `clientSideOnly` + `acceptableRemoteVersions = "*"`.
+Birds added to forge-config-lib's `sync-mods.txt`.
 
 ### Phase 9 — Sound tidy-up — status: todo
 

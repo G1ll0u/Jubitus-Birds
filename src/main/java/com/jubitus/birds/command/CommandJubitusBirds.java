@@ -1,9 +1,10 @@
 package com.jubitus.birds.command;
 
+import com.jubitus.jubiconfig.command.CommandModConfigClient;
 import com.jubitus.birds.JubitusBirds;
 import com.jubitus.birds.spawn.BirdManager;
 import com.jubitus.birds.flight.ClientBird;
-import com.jubitus.birds.config.BirdConfig;
+import com.jubitus.birds.config.BirdsConfig;
 import com.jubitus.birds.sound.BirdCallSound;
 import com.jubitus.birds.sound.BirdCallType;
 import com.jubitus.birds.sound.BirdSoundSystem;
@@ -14,6 +15,7 @@ import com.jubitus.birds.species.BirdSpeciesRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.command.CommandException;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
@@ -28,10 +30,10 @@ import net.minecraftforge.client.IClientCommand;
 import javax.annotation.Nullable;
 import java.util.*;
 
-/** /jubitusbirds reload | playsound <speciesKey> [single|flock] | debug */
+/** /jubitusbirds config | reload | playsound <speciesKey> [single|flock] | debug */
 public class CommandJubitusBirds extends CommandBase implements IClientCommand {
 
-    private static final List<String> SUBCOMMANDS = Arrays.asList("reload", "playsound", "debug");
+    private static final List<String> SUBCOMMANDS = Arrays.asList("config", "reload", "playsound", "debug");
 
     @Override
     public String getName() {
@@ -44,9 +46,13 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws WrongUsageException {
+    public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         if (args.length < 1) throw new WrongUsageException(getUsage(sender));
         switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "config":
+                // jubiconfig's client command opens the screen once the chat has closed
+                new CommandModConfigClient().execute(server, sender, new String[0]);
+                break;
             case "reload":
                 reload(sender);
                 break;
@@ -85,7 +91,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         }
 
         ResourceLocation rl = BirdSoundSystem.getCallEvent(key, type);
-        float vol = (float) Math.min(BirdConfig.masterBirdVolume, BirdConfig.masterBirdVolumeClamp);
+        float vol = (float) Math.min(BirdsConfig.SOUND.volume, BirdsConfig.SOUND.maxCallVolume);
         Vec3d eye = new Vec3d(mc.player.posX, mc.player.posY + mc.player.getEyeHeight(), mc.player.posZ);
         mc.getSoundHandler().playSound(BirdCallSound.build(eye, mc.world, BirdSoundSystem.getOrCreateEvent(rl), vol, 1.0f));
         sender.sendMessage(green(new TextComponentTranslation("jubitusbirds.command.playsound.played", rl.toString())));
@@ -109,7 +115,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         }
 
         sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.debug.totals",
-                live, queued, BirdConfig.softTargetBirdsAroundPlayer, BirdConfig.maxBirdsAroundPlayer));
+                live, queued, BirdsConfig.BIRDS.targetBirds, BirdsConfig.BIRDS.maxBirds));
         sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.debug.time",
                 world.getWorldTime() % 24000L, String.valueOf(BirdTime.isDay(world))));
         for (Map.Entry<String, int[]> e : bySpecies.entrySet()) {

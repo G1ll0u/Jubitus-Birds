@@ -1,4 +1,4 @@
-jubitusbirds.command.usage=/jubitusbirds reload | playsound <species> [single|flock] | debug
+jubitusbirds.command.usage=/jubitusbirds config | reload | playsound <species> [single|flock] | debug
 jubitusbirds.command.reloaded=[Jubitus Birds] Species reloaded, birds cleared.
 jubitusbirds.command.playsound.usage=/jubitusbirds playsound <species> [single|flock]
 jubitusbirds.command.playsound.none=No %2$s sounds for species '%1$s'.

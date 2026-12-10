@@ -1,6 +1,6 @@
 package com.jubitus.birds.flight;
 
-import com.jubitus.birds.config.BirdConfig;
+import com.jubitus.birds.config.BirdsConfig;
 import com.jubitus.birds.environment.BirdEnvironment;
 import com.jubitus.birds.environment.BirdTime;
 import com.jubitus.birds.sound.BirdCallLimiter;
@@ -72,7 +72,7 @@ final class BirdVoice {
             return;
         }
 
-        float vol = (float) MathHelper.clamp(call.volume * BirdConfig.masterBirdVolume * soundMul, 0.0, BirdConfig.masterBirdVolumeClamp);
+        float vol = (float) MathHelper.clamp(call.volume * BirdsConfig.SOUND.volume * soundMul, 0.0, BirdsConfig.SOUND.maxCallVolume);
         double pitch = call.pitch * pitchMul * (1.0 + (rng.nextDouble() * 2.0 - 1.0) * call.pitchVariation);
 
         BirdSoundSystem.playCallIfAllowed(birdId, flockId, type, BirdCallSound.build(pos, world,

@@ -1,6 +1,6 @@
 package com.jubitus.birds.sound;
 
-import com.jubitus.birds.config.BirdConfig;
+import com.jubitus.birds.config.BirdsConfig;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -47,18 +47,18 @@ public final class BirdCallSound {
                 Vec3d source = new Vec3d(bx, by, bz);
                 finalVolume *= occlusionGain(world, listener, source);
 
-                if (BirdConfig.underwaterMuffleEnabled) {
+                if (BirdsConfig.SOUND.muffleUnderwater) {
                     BlockPos eyePos = new BlockPos(px, py, pz);
                     boolean eyesInWater = world.getBlockState(eyePos).getMaterial() == Material.WATER;
                     if (eyesInWater) {
-                        finalVolume *= (float) BirdConfig.underwaterGain;
-                        finalPitch *= (float) BirdConfig.underwaterPitchMul;
+                        finalVolume *= (float) BirdsConfig.SOUND.underwaterVolume;
+                        finalPitch *= (float) BirdsConfig.SOUND.underwaterPitch;
                     }
                 }
             }
 
-            if (dist > BirdConfig.farCallBoostStartDistance) {
-                finalVolume *= (float) BirdConfig.farCallVolumeBoost;
+            if (dist > BirdsConfig.SOUND.farCallDistance) {
+                finalVolume *= (float) BirdsConfig.SOUND.farCallBoost;
             }
         }
 
@@ -87,8 +87,8 @@ public final class BirdCallSound {
 
         dir = dir.scale(1.0 / dist);
 
-        float step = (float) Math.max(0.25, Math.min(2.0, BirdConfig.occlusionSampleStep));
-        float maxThickness = (float) Math.max(1.0, Math.min(256.0, BirdConfig.occlusionThicknessMax));
+        float step = (float) Math.max(0.25, Math.min(2.0, BirdsConfig.SOUND.wallCheckStep));
+        float maxThickness = (float) Math.max(1.0, Math.min(256.0, BirdsConfig.SOUND.maxWallThickness));
 
         float thickness = 0.0f;
         for (float t = 1.0f; t < dist; t += step) {
@@ -103,10 +103,10 @@ public final class BirdCallSound {
 
         if (thickness <= 0.05f) return 1.0f;
 
-        float k = (float) BirdConfig.occlusionThicknessK;
+        float k = (float) BirdsConfig.SOUND.wallMuffling;
         float gain = (float) Math.exp(-k * thickness);
 
-        float floor = (float) BirdConfig.occludedGain;
+        float floor = (float) BirdsConfig.SOUND.blockedVolume;
         return Math.max(floor, gain);
     }
 

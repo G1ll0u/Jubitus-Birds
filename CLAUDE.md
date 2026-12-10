@@ -24,8 +24,11 @@ Player-visible changes go into `docs/changelogs/<version>.md` (format of Travell
   untouched: its hash matches `.bundled.sha256` (written at install) or `released_species.txt` (all 1.x copies).
 - Sounds: `ConfigSoundsResourcePack` is injected by reflection into `Minecraft.defaultResourcePacks` and generates
   `sounds.json` from the loaded species.
-- Command: `/jubitusbirds reload | playsound <species> [single|flock] | debug` (debug = flying vs stuck birds, day flag).
-- Global config: Forge `@Config` in `JubitusBirdsConfig`, copied into `BirdConfig` (both to be replaced by jubiconfig).
+- Command: `/jubitusbirds config | reload | playsound <species> [single|flock] | debug` (debug = flying vs frozen birds, day flag).
+- `@Mod(clientSideOnly = true, acceptableRemoteVersions = "*")`: never loaded on a server, joins servers without it.
+- Global config: `BirdsConfig` (jubiconfig, client-only, shaded and relocated to `com.jubitus.jubitusbirds.shadow.jubiconfig`;
+  files `config/jubitusbirds/jubitusbirds_*.properties`). Read its fields directly, they are edited live. The Mod Options
+  button opens the species list, whose Settings button opens jubiconfig; `/jubitusbirds config` too.
 - Player text: `assets/jubitusbirds/lang/en_us.lang` (the species editor GUI still has hard-coded English).
 
 ## Code map (pre-cleanup)
@@ -37,5 +40,5 @@ Player-visible changes go into `docs/changelogs/<version>.md` (format of Travell
 | `environment/` | `BirdTime` (day flag), `BirdEnvironment` (weather/time multipliers, applied once) |
 | `species/` | `SpeciesProfile` (file model), `BirdSpecies` (loaded species: day/night profiles, textures, biome sets), migration, loader, registry (species pick per biome), biome resolvers, default extraction |
 | `render/` | `RenderBird`, `ModelBird` (LOD, fade), `BirdSilhouetteCache` (PNG → `SilhouetteProfile`; each `Shape` caches its LODs and meshes), `BirdMesh` (the one body builder, game and GUI preview) |
-| `client/sound/` | `BirdSoundSystem`, resource pack, call limiter, `BirdCallSound` (occlusion when SoundPhysics is absent) |
-| `client/gui/` | species list + JSON editor (mod options button), Forge config screen |
+| `sound/` | `BirdSoundSystem`, resource pack, call limiter, `BirdCallSound` (occlusion when SoundPhysics is absent) |
+| `gui/` | species list (Mod Options button) + JSON editor, turntable preview |

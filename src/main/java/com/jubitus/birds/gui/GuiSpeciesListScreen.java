@@ -4,6 +4,7 @@ package com.jubitus.birds.gui;
 import com.jubitus.birds.species.BirdSpecies;
 import com.jubitus.birds.species.BirdSpeciesRegistry;
 import net.minecraft.client.Minecraft;
+import com.jubitus.jubiconfig.GuiModConfig;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.ResourceLocation;
@@ -18,7 +19,7 @@ public class GuiSpeciesListScreen extends GuiScreen {
     private final GuiScreen parent;
     private final List<BirdSpecies> species = new ArrayList<>();
     private SpeciesSlotList list;
-    private GuiButton btnMainOptions; // ✅ new
+    private GuiButton btnMainOptions;
     private int previewColX0;
     private int previewColX1;
 
@@ -63,7 +64,7 @@ public class GuiSpeciesListScreen extends GuiScreen {
         }
 
         if (button.id == 1) {
-            this.mc.displayGuiScreen(new JubitusMainConfigGui(this));
+            this.mc.displayGuiScreen(GuiModConfig.open(this));
         }
     }
 
@@ -84,7 +85,7 @@ public class GuiSpeciesListScreen extends GuiScreen {
 
         this.buttonList.add(new GuiButton(0, this.width - 110, this.height - 24, 100, 20, "Done"));
 
-        this.btnMainOptions = new GuiButton(1, 10, this.height - 24, 140, 20, "Birds options");
+        this.btnMainOptions = new GuiButton(1, 10, this.height - 24, 140, 20, "Settings");
         this.buttonList.add(this.btnMainOptions);
     }
 
