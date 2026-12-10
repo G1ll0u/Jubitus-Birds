@@ -41,5 +41,5 @@ Player-visible changes go into `docs/changelogs/<version>.md` (format of Travell
 | `environment/` | `BirdTime` (day flag), `BirdEnvironment` (weather/time multipliers, applied once) |
 | `species/` | `SpeciesProfile` (file model), `BirdSpecies` (loaded species: day/night profiles, textures, biome sets), migration, loader, registry (species pick per biome), biome resolvers, default extraction |
 | `render/` | `RenderBird`, `ModelBird` (LOD, fade), `BirdSilhouetteCache` (PNG → `SilhouetteProfile`; each `Shape` caches its LODs and meshes), `BirdMesh` (the one body builder, game and GUI preview) |
-| `sound/` | `BirdSoundSystem`, resource pack, call limiter, `BirdCallSound` (occlusion when SoundPhysics is absent) |
+| `sound/` | `BirdSoundRegistry` (pools, files, sounds.json), `BirdCallPlayer` (start/stop, throttles), resource pack, call limiter, `BirdCallSound` (occlusion when SoundPhysics is absent) |
 | `gui/` | species list (Mod Options button) + JSON editor, turntable preview |

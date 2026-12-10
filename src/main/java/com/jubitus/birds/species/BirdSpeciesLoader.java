@@ -8,7 +8,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.jubitus.birds.JubitusBirds;
 import com.jubitus.birds.sound.BirdCallType;
-import com.jubitus.birds.sound.BirdSoundSystem;
+import com.jubitus.birds.sound.BirdSoundRegistry;
 import com.jubitus.birds.render.BirdSilhouetteCache;
 import com.jubitus.jubitusbirds.Tags;
 import net.minecraft.client.Minecraft;
@@ -40,7 +40,7 @@ public class BirdSpeciesLoader {
         BirdSpeciesRegistry.clear();
         com.jubitus.birds.render.BirdSilhouetteCache.clear();
 
-        BirdSoundSystem.clearAllSpeciesSounds(); // IMPORTANT: avoid stale keys after reload
+        BirdSoundRegistry.clearAllSpeciesSounds(); // IMPORTANT: avoid stale keys after reload
 
 
         Path root = getRootConfigDir();
@@ -79,14 +79,14 @@ public class BirdSpeciesLoader {
 
                 Map<String, Path> singleSounds = loadSoundsForPool(soundKey, "single", speciesDir.resolve("sounds_single"));
                 Map<String, Path> flockSounds = loadSoundsForPool(soundKey, "flock", speciesDir.resolve("sounds_flock"));
-                BirdSoundSystem.setSpeciesSounds(soundKey, BirdCallType.SINGLE, singleSounds);
-                BirdSoundSystem.setSpeciesSounds(soundKey, BirdCallType.FLOCK, flockSounds);
+                BirdSoundRegistry.setSpeciesSounds(soundKey, BirdCallType.SINGLE, singleSounds);
+                BirdSoundRegistry.setSpeciesSounds(soundKey, BirdCallType.FLOCK, flockSounds);
 
                 // sounds.json has one distance per event: the larger of day and night
                 SpeciesProfile.Sound day = s.profile(true).sound;
                 SpeciesProfile.Sound night = s.profile(false).sound;
-                BirdSoundSystem.setAttenuationDistance(soundKey, BirdCallType.SINGLE, Math.max(day.single.maxDistance, night.single.maxDistance));
-                BirdSoundSystem.setAttenuationDistance(soundKey, BirdCallType.FLOCK, Math.max(day.flock.maxDistance, night.flock.maxDistance));
+                BirdSoundRegistry.setAttenuationDistance(soundKey, BirdCallType.SINGLE, Math.max(day.single.maxDistance, night.single.maxDistance));
+                BirdSoundRegistry.setAttenuationDistance(soundKey, BirdCallType.FLOCK, Math.max(day.flock.maxDistance, night.flock.maxDistance));
 
                 BiomeRuleResolver.resolve(s);
                 BirdSpeciesRegistry.register(s);

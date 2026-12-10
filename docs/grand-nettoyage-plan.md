@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phases 0–8 done.
+**Status (2026-12-04)**: validated by the user; phases 0–9 done.
 
 ## Goal
 
@@ -176,12 +176,17 @@ the 9 technical sound settings `@ConfigAdvanced`; old `.cfg` not imported; Mod O
 Settings button opens jubiconfig) plus `/jubitusbirds config`. Also `clientSideOnly` + `acceptableRemoteVersions = "*"`.
 Birds added to forge-config-lib's `sync-mods.txt`.
 
-### Phase 9 — Sound tidy-up — status: todo
+### Phase 9 — Sound tidy-up — status: done
 
 `BirdSoundSystem` split (pool registry + `sounds.json` generation / playback throttle); duplicated `.ogg` between
 `sounds_single` and `sounds_flock` (same names and sizes) checked and deduplicated if identical; `harrier/textures/*.pxo`
 removed from the jar.
 Visible: none (smaller jar).
+Done. `BirdSoundSystem` split into `BirdSoundRegistry` (pools, files, hearing distance, sounds.json via Gson, pack
+injection) and `BirdCallPlayer` (start/stop, throttles). Duplicates: the premise was wrong, single and flock files
+mostly differ; only common_tern's 4 flock files and one each for harrier and kestrel equal their single twin, kept
+(removing them would need a flock→single fallback for a few hundred kB). The harrier `.pxo` (image editor project)
+moved to `art/harrier/`, out of the jar.
 
 ### Phase 10 — Wrap-up — status: todo
 

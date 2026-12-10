@@ -6,7 +6,8 @@ import com.jubitus.birds.environment.BirdTime;
 import com.jubitus.birds.sound.BirdCallLimiter;
 import com.jubitus.birds.sound.BirdCallSound;
 import com.jubitus.birds.sound.BirdCallType;
-import com.jubitus.birds.sound.BirdSoundSystem;
+import com.jubitus.birds.sound.BirdSoundRegistry;
+import com.jubitus.birds.sound.BirdCallPlayer;
 import com.jubitus.birds.species.BirdSpecies;
 import com.jubitus.birds.species.SpeciesProfile;
 import net.minecraft.client.Minecraft;
@@ -42,7 +43,7 @@ final class BirdVoice {
         if (!v.sound.enabled) return;
 
         BirdCallType type = (flockId != 0L) ? BirdCallType.FLOCK : BirdCallType.SINGLE;
-        if (!BirdSoundSystem.hasSounds(species.soundKey, type)) return;
+        if (!BirdSoundRegistry.hasSounds(species.soundKey, type)) return;
 
         long now = world.getTotalWorldTime();
         SpeciesProfile.Call call = (type == BirdCallType.FLOCK) ? v.sound.flock : v.sound.single;
@@ -75,8 +76,8 @@ final class BirdVoice {
         float vol = (float) MathHelper.clamp(call.volume * BirdsConfig.SOUND.volume * soundMul, 0.0, BirdsConfig.SOUND.maxCallVolume);
         double pitch = call.pitch * pitchMul * (1.0 + (rng.nextDouble() * 2.0 - 1.0) * call.pitchVariation);
 
-        BirdSoundSystem.playCallIfAllowed(birdId, flockId, type, BirdCallSound.build(pos, world,
-                BirdSoundSystem.getOrCreateEvent(BirdSoundSystem.getCallEvent(species.soundKey, type)),
+        BirdCallPlayer.playCallIfAllowed(birdId, flockId, type, BirdCallSound.build(pos, world,
+                BirdSoundRegistry.getOrCreateEvent(BirdSoundRegistry.getCallEvent(species.soundKey, type)),
                 vol, (float) MathHelper.clamp(pitch, 0.5, 2.0)));
 
         lastCallTick = now;

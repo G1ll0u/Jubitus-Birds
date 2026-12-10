@@ -28,13 +28,13 @@ public class ConfigSoundsResourcePack implements IResourcePack {
         }
 
         if ("sounds.json".equals(location.getPath())) {
-            String json = BirdSoundSystem.buildSoundsJson();
+            String json = BirdSoundRegistry.buildSoundsJson();
             return new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
         }
 
         String p = location.getPath();
 
-        Path file = BirdSoundSystem.fileForResource(p);
+        Path file = BirdSoundRegistry.fileForResource(p);
         if (file != null && Files.isRegularFile(file)) {
             // FileInputStream, not an NIO channel: the sound thread can be interrupted (ClosedByInterruptException)
             return new BufferedInputStream(new FileInputStream(file.toFile()));
@@ -49,7 +49,7 @@ public class ConfigSoundsResourcePack implements IResourcePack {
         if ("pack.mcmeta".equals(location.getPath())) return true;
         if ("sounds.json".equals(location.getPath())) return true;
 
-        Path file = BirdSoundSystem.fileForResource(location.getPath());
+        Path file = BirdSoundRegistry.fileForResource(location.getPath());
         return file != null && Files.isRegularFile(file);
     }
 

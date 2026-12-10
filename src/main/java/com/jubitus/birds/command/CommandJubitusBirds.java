@@ -7,7 +7,7 @@ import com.jubitus.birds.flight.ClientBird;
 import com.jubitus.birds.config.BirdsConfig;
 import com.jubitus.birds.sound.BirdCallSound;
 import com.jubitus.birds.sound.BirdCallType;
-import com.jubitus.birds.sound.BirdSoundSystem;
+import com.jubitus.birds.sound.BirdSoundRegistry;
 import com.jubitus.birds.environment.BirdTime;
 import com.jubitus.birds.species.BirdSpecies;
 import com.jubitus.birds.species.BirdSpeciesLoader;
@@ -69,7 +69,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
 
     private static void reload(ICommandSender sender) {
         BirdSpeciesLoader.loadAllSpecies();
-        BirdSoundSystem.reloadSoundsOnly();
+        BirdSoundRegistry.reloadSoundsOnly();
         if (BirdManager.INSTANCE != null) BirdManager.INSTANCE.clearAllBirds();
         JubitusBirds.LOGGER.info("[JubitusBirds] Reloaded species via command.");
         sender.sendMessage(green(new TextComponentTranslation("jubitusbirds.command.reloaded")));
@@ -83,17 +83,17 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
         String key = args[1].toLowerCase(Locale.ROOT);
         BirdCallType type = (args.length >= 3) ? BirdCallType.fromString(args[2]) : BirdCallType.SINGLE;
 
-        if (!BirdSoundSystem.hasSounds(key, type)) {
+        if (!BirdSoundRegistry.hasSounds(key, type)) {
             sender.sendMessage(red(new TextComponentTranslation("jubitusbirds.command.playsound.none", key, type.name())));
             sender.sendMessage(new TextComponentTranslation("jubitusbirds.command.playsound.keys",
-                    String.join(", ", BirdSoundSystem.getAllSpeciesKeys())));
+                    String.join(", ", BirdSoundRegistry.getAllSpeciesKeys())));
             return;
         }
 
-        ResourceLocation rl = BirdSoundSystem.getCallEvent(key, type);
+        ResourceLocation rl = BirdSoundRegistry.getCallEvent(key, type);
         float vol = (float) Math.min(BirdsConfig.SOUND.volume, BirdsConfig.SOUND.maxCallVolume);
         Vec3d eye = new Vec3d(mc.player.posX, mc.player.posY + mc.player.getEyeHeight(), mc.player.posZ);
-        mc.getSoundHandler().playSound(BirdCallSound.build(eye, mc.world, BirdSoundSystem.getOrCreateEvent(rl), vol, 1.0f));
+        mc.getSoundHandler().playSound(BirdCallSound.build(eye, mc.world, BirdSoundRegistry.getOrCreateEvent(rl), vol, 1.0f));
         sender.sendMessage(green(new TextComponentTranslation("jubitusbirds.command.playsound.played", rl.toString())));
     }
 
@@ -157,7 +157,7 @@ public class CommandJubitusBirds extends CommandBase implements IClientCommand {
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos) {
         if (args.length == 1) return getListOfStringsMatchingLastWord(args, SUBCOMMANDS);
         if (args.length == 2 && "playsound".equalsIgnoreCase(args[0])) {
-            return getListOfStringsMatchingLastWord(args, new ArrayList<>(BirdSoundSystem.getAllSpeciesKeys()));
+            return getListOfStringsMatchingLastWord(args, new ArrayList<>(BirdSoundRegistry.getAllSpeciesKeys()));
         }
         if (args.length == 3 && "playsound".equalsIgnoreCase(args[0])) {
             return getListOfStringsMatchingLastWord(args, "single", "flock");

@@ -3,7 +3,7 @@ package com.jubitus.birds.gui;
 
 import com.google.gson.*;
 import com.jubitus.birds.spawn.BirdManager;
-import com.jubitus.birds.sound.BirdSoundSystem;
+import com.jubitus.birds.sound.BirdSoundRegistry;
 import com.jubitus.birds.species.BirdSpecies;
 import com.jubitus.birds.species.SpeciesProfile;
 import com.jubitus.birds.species.BirdSpeciesLoader;
@@ -434,7 +434,7 @@ public class GuiSpeciesEditorScreen extends GuiScreen {
                 BirdSpeciesLoader.loadAllSpecies();
                 refreshSpeciesFromRegistry();
 
-                BirdSoundSystem.reloadSoundsOnly();
+                BirdSoundRegistry.reloadSoundsOnly();
                 if (BirdManager.INSTANCE != null) BirdManager.INSTANCE.clearAllBirds();
 
                 if (mc.player != null) {

@@ -42,7 +42,7 @@ public final class BirdCallSound {
             double dz = bz - pz;
             double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-            if (!BirdSoundSystem.isSoundPhysicsInstalled()) {
+            if (!BirdSoundRegistry.isSoundPhysicsInstalled()) {
                 Vec3d listener = new Vec3d(px, py, pz);
                 Vec3d source = new Vec3d(bx, by, bz);
                 finalVolume *= occlusionGain(world, listener, source);

@@ -4,7 +4,7 @@ import com.jubitus.birds.flight.ClientBird;
 
 import com.jubitus.birds.config.BirdsConfig;
 import com.jubitus.birds.sound.BirdCallLimiter;
-import com.jubitus.birds.sound.BirdSoundSystem;
+import com.jubitus.birds.sound.BirdCallPlayer;
 import com.jubitus.birds.flight.BirdFlight;
 import com.jubitus.birds.flight.Flock;
 import com.jubitus.birds.flight.Terrain;
@@ -88,7 +88,7 @@ public class BirdManager {
         }
         lastPlayerPos = playerPos;
 
-        BirdSoundSystem.tickCleanup();
+        BirdCallPlayer.tickCleanup();
         terrainFor(worldClient).clear();
 
         purgeDeadAndFar(worldClient, player);
@@ -97,11 +97,11 @@ public class BirdManager {
         cleanupFlocks();
         spawnMore(worldClient, player, now);
 
-        BirdSoundSystem.tickCleanup();
+        BirdCallPlayer.tickCleanup();
     }
 
     public void clearAllBirds() {
-        BirdSoundSystem.stopAll();
+        BirdCallPlayer.stopAll();
         BirdCallLimiter.clearAll();
 
         for (ClientBird bird : birdsById.values()) bird.setDead();
@@ -124,7 +124,7 @@ public class BirdManager {
             bird.idleTicks++;
             double dx = bird.flight.pos.x - player.posX, dz = bird.flight.pos.z - player.posZ;
             if (bird.isDead || bird.world != world || dx * dx + dz * dz > maxDist2) {
-                BirdSoundSystem.stopForBird(bird.getId());
+                BirdCallPlayer.stopForBird(bird.getId());
                 bird.setDead();
                 it.remove();
             }
