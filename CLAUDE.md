@@ -25,7 +25,8 @@ Player-visible changes go into `docs/changelogs/<version>.md` (format of Travell
 - Sounds: `ConfigSoundsResourcePack` is injected by reflection into `Minecraft.defaultResourcePacks` and generates
   `sounds.json` from the loaded species.
 - Command: `/jubitusbirds config | reload | playsound <species> [single|flock] | debug` (debug = flying vs frozen birds, day flag).
-- `@Mod(clientSideOnly = true, acceptableRemoteVersions = "*")`: never loaded on a server, joins servers without it.
+- `@Mod(clientSideOnly = true, acceptableRemoteVersions = "*")`: never loaded on a dedicated server (a client
+  could already join servers without it).
 - Global config: `BirdsConfig` (jubiconfig, client-only, shaded and relocated to `com.jubitus.jubitusbirds.shadow.jubiconfig`;
   files `config/jubitusbirds/jubitusbirds_*.properties`). Read its fields directly, they are edited live. The Mod Options
   button opens the species list, whose Settings button opens jubiconfig; `/jubitusbirds config` too.
