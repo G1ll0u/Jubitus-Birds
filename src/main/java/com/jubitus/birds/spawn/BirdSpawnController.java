@@ -1,166 +1,68 @@
 package com.jubitus.birds.spawn;
 
-import com.jubitus.birds.util.BirdMath;
-
 import com.jubitus.birds.flight.ClientBird;
 import com.jubitus.birds.species.BirdSpecies;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.world.World;
+import com.jubitus.birds.util.BirdMath;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
+/** Spawn budgets: the global soft target and hard cap, each species' cap and cooldown. */
 public class BirdSpawnController {
 
     private final Map<String, Integer> countBySpecies = new HashMap<>();
-    private final Map<String, Integer> remainingBySpecies = new HashMap<>();
     private final Map<String, Long> cooldownUntilTick = new HashMap<>();
-    private Map<Long, ClientBird> birdsByIdRef;
-    private int globalRemaining = 0;
-    private double cellChanceMul = 1.0;
+    private int globalRemaining;
+    private double attemptChance;
+    private long now;
 
-    public void beginTick(World world, EntityPlayer player,
-                          Map<Long, ClientBird> birdsById,
-                          long nowTick,
-                          int softTarget,
-                          int hardCap) {
-
-        this.birdsByIdRef = birdsById;
-        if (birdsById == null || birdsById.isEmpty()) {
-            countBySpecies.clear();
-            remainingBySpecies.clear();
-        }
-
-        this.birdsByIdRef = birdsById;
-
+    /** Counts the birds alive now; call before a round of attempts. */
+    public void begin(Collection<ClientBird> birds, long nowTick, int softTarget, int hardCap) {
+        now = nowTick;
         countBySpecies.clear();
-        remainingBySpecies.clear();
+        for (ClientBird b : birds) countBySpecies.merge(b.species.folderName, 1, Integer::sum);
 
-        int currentTotal = (birdsById != null) ? birdsById.size() : 0;
-
+        int total = birds.size();
         hardCap = Math.max(0, hardCap);
-        softTarget = Math.max(0, softTarget);
-        if (softTarget > hardCap) softTarget = hardCap;
+        softTarget = Math.min(Math.max(0, softTarget), hardCap);
+        globalRemaining = Math.max(0, hardCap - total);
 
-        globalRemaining = Math.max(0, hardCap - currentTotal);
-
-        // global soft target -> deterministic "cell gating" probability
-        if (hardCap <= 0) {
-            cellChanceMul = 0.0;
-        } else if (softTarget <= 0 || currentTotal < softTarget) {
-            cellChanceMul = 1.0;
-        } else if (hardCap == softTarget) {
-            cellChanceMul = (currentTotal < hardCap) ? 1.0 : 0.0;
-        } else {
-            cellChanceMul = (hardCap - currentTotal) / (double) (hardCap - softTarget);
-            cellChanceMul = BirdMath.clamp01(cellChanceMul);
-        }
-
-        // count existing birds per species
-        if (birdsById != null) {
-            for (ClientBird b : birdsById.values()) {
-                if (b == null || b.species == null) continue;
-                String key = speciesKey(b.species);
-                countBySpecies.put(key, countBySpecies.getOrDefault(key, 0) + 1);
-            }
-        }
+        // Full rate below the soft target, then slowing down linearly to zero at the hard cap.
+        if (total < softTarget) attemptChance = 1.0;
+        else if (hardCap == softTarget) attemptChance = 0.0;
+        else attemptChance = BirdMath.clamp01((hardCap - total) / (double) (hardCap - softTarget));
     }
 
-
-    private static String speciesKey(BirdSpecies s) {
-        return s.folderName;
+    public boolean allowAttempt(Random rng) {
+        return globalRemaining > 0 && rng.nextDouble() < attemptChance;
     }
 
-    /**
-     * Global soft target: each cell gets a deterministic chance to spawn anything
-     */
-    public boolean allowCell(Random rng) {
-        if (rng == null) return true;
-        if (cellChanceMul >= 0.999) return true;
-        if (cellChanceMul <= 0.001) return false;
-        return rng.nextDouble() < cellChanceMul;
+    /** Not on cooldown and below its own cap. */
+    public boolean canStart(BirdSpecies species) {
+        Long until = cooldownUntilTick.get(species.folderName);
+        return globalRemaining > 0 && (until == null || now >= until) && remaining(species) > 0;
     }
 
-    public int getGlobalRemaining() {
-        return globalRemaining;
+    private int remaining(BirdSpecies species) {
+        int cap = species.base().spawning.maxAround;
+        if (cap <= 0) return Integer.MAX_VALUE;
+        return Math.max(0, cap - countBySpecies.getOrDefault(species.folderName, 0));
     }
 
-    public boolean isBirdKnown(long birdId) {
-        return birdsByIdRef != null && birdsByIdRef.containsKey(birdId);
-    }
-
-    /**
-     * Used at species selection time (so we can pick another species if this one is capped/cooldown).
-     */
-    public boolean canStartSpeciesSpawn(BirdSpecies species, long nowTick) {
-        if (species == null) return false;
-        if (globalRemaining <= 0) return false;
-
-        String key = speciesKey(species);
-
-        // cooldown gate
-        Long until = cooldownUntilTick.get(key);
-        if (until != null && nowTick < until) return false;
-
-        // cap gate
-        return remainingForSpecies(species) > 0;
-    }
-
-    public int remainingForSpecies(BirdSpecies species) {
-        if (species == null) return 0;
-        String key = speciesKey(species);
-
-        Integer cached = remainingBySpecies.get(key);
-        if (cached != null) return cached;
-
-        int cap = Integer.MAX_VALUE;
-        int maxAround = species.base().spawning.maxAround;
-        if (maxAround > 0) cap = maxAround;
-
-        int have = countBySpecies.getOrDefault(key, 0);
-
-        int rem;
-        if (cap == Integer.MAX_VALUE) rem = Integer.MAX_VALUE;
-        else rem = Math.max(0, cap - have);
-
-        remainingBySpecies.put(key, rem);
-        return rem;
-    }
-
-    /**
-     * Consume exactly 1 bird from budgets. DOES NOT apply cooldown (cooldown is applied only if something spawned).
-     */
+    /** Takes one bird from the budgets; false when a cap is reached. */
     public boolean consumeOne(BirdSpecies species) {
-        if (species == null) return false;
-        if (globalRemaining <= 0) return false;
-
-        String key = speciesKey(species);
-
-        int rem = remainingForSpecies(species);
-        if (rem <= 0) return false;
-
-        if (rem != Integer.MAX_VALUE) {
-            remainingBySpecies.put(key, rem - 1);
-        }
-
-        countBySpecies.put(key, countBySpecies.getOrDefault(key, 0) + 1);
+        if (globalRemaining <= 0 || remaining(species) <= 0) return false;
+        countBySpecies.merge(species.folderName, 1, Integer::sum);
         globalRemaining--;
-
         return true;
     }
 
-    /**
-     * Call once per spawn event (cell) if at least one bird actually spawned
-     */
-    public void markSpeciesSpawned(BirdSpecies species, long nowTick) {
-        if (species == null) return;
-
+    /** Starts the species' cooldown; call once per spawn that placed at least one bird. */
+    public void markSpawned(BirdSpecies species) {
         int cd = species.base().spawning.cooldownTicks();
-        if (cd <= 0) return;
-
-        String key = speciesKey(species);
-        cooldownUntilTick.put(key, nowTick + (long) cd);
+        if (cd > 0) cooldownUntilTick.put(species.folderName, now + cd);
     }
 
     public void resetAllCooldowns() {

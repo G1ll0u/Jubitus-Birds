@@ -39,7 +39,6 @@ public class ClientBird extends EntityLivingBase {
     private long flockId = 0L;
 
     public byte renderLod = -1;
-    public int ageTicks = 0;
 
     private float rollDeg;
     private float prevRollDeg;
@@ -109,7 +108,6 @@ public class ClientBird extends EntityLivingBase {
         this.prevRotationYaw = this.rotationYaw;
         this.prevRotationPitch = this.rotationPitch;
         this.prevRollDeg = this.rollDeg;
-        this.ageTicks++;
 
         profile = species.profile(BirdTime.isDay(world));
 

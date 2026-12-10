@@ -31,24 +31,14 @@ public class BirdConfig {
     public static double farCallBoostStartDistance = 40.0;
     public static double farCallVolumeBoost = 1.4;
 
-    // Borders
-    public static double spawnBorderBuffer = 16.0;
-    public static double despawnBorderBuffer = 32.0;
-    public static int maxBirdsAroundPlayer = 32;
+    public static int maxBirdsAroundPlayer = 128;
 
-    // Spawning system (global)
-    public static int spawnCellSize = 128;
-    public static int spawnTimeWindowTicks = 20 * 30;
-    public static int spawnRadiusCells = 2;
     public static double occlusionSampleStep = 0.75;
     public static double occlusionThicknessK = 0.12;
     public static double occlusionThicknessMax = 64.0;
 
     public static int[] dimensionBlacklist = new int[0];
     private static final Set<Integer> DIMENSION_BLACKLIST_SET = new HashSet<>();
-
-    // Legacy/optional
-    public static double despawnDistance = 256.0;
 
     public static void reloadFromGuiConfig() {
 
@@ -65,15 +55,8 @@ public class BirdConfig {
         farCallVolumeBoost = JubitusBirdsConfig.SOUND.farCallVolumeBoost;
 
         // Borders
-        spawnBorderBuffer = JubitusBirdsConfig.BORDERS.spawnBorderBuffer;
-        despawnBorderBuffer = JubitusBirdsConfig.BORDERS.despawnBorderBuffer;
         maxBirdsAroundPlayer = JubitusBirdsConfig.BORDERS.maxBirdsAroundPlayer;
-        despawnDistance = JubitusBirdsConfig.BORDERS.despawnDistance;
 
-        // Spawning
-        spawnCellSize = JubitusBirdsConfig.SPAWNING.spawnCellSize;
-        spawnTimeWindowTicks = JubitusBirdsConfig.SPAWNING.spawnTimeWindowTicks;
-        spawnRadiusCells = JubitusBirdsConfig.SPAWNING.spawnRadiusCells;
         underwaterMuffleEnabled = JubitusBirdsConfig.SOUND.underwaterMuffleEnabled;
         underwaterGain = JubitusBirdsConfig.SOUND.underwaterGain;
         underwaterPitchMul = JubitusBirdsConfig.SOUND.underwaterPitchMul;
@@ -86,11 +69,6 @@ public class BirdConfig {
         );
 
 
-
-        // Safety clamps
-        if (spawnCellSize < 16) spawnCellSize = 16;
-        if (spawnTimeWindowTicks < 1) spawnTimeWindowTicks = 1;
-        if (spawnRadiusCells < 0) spawnRadiusCells = 0;
 
         // ✅ Safety clamps for sound too
         if (masterBirdVolume < 0) masterBirdVolume = 0;

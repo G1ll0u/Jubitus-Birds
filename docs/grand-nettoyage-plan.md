@@ -1,6 +1,6 @@
 # Grand nettoyage — Jubitus Birds
 
-**Status (2026-12-04)**: validated by the user; phases 0–5 done.
+**Status (2026-12-04)**: validated by the user; phases 0–6 done.
 
 ## Goal
 
@@ -136,12 +136,18 @@ Done. B7 (user's choice): a flock owns one `FlightPlan` (mode, waypoint or circl
 members steer to it, each on a slightly different circle and height, boids keep the spacing. `Terrain` answers NaN over
 unloaded chunks and birds keep their last known ground there (flight part of B2). Waypoint reach is now horizontal.
 
-### Phase 6 — Spawning rewrite — status: todo
+### Phase 6 — Spawning rewrite — status: done
 
 Replaces `FlockSpawner` cells/windows and the ring: spawn point inside the loaded area near its edge (server view distance,
 not only the client setting), biome at that point, one environment multiplier (B5, B6), despawn just outside the loaded
 area without the age loophole (B2, B3). Runs a few times per second, not every tick.
 Visible: more birds actually flying, no pop-in, species match the biome under them → main in-game check of the plan.
+Done. `BirdSpawner` replaces `FlockSpawner`: one attempt per second at the outermost loaded chunk within the render
+distance (found by walking in from the render distance), or up to 6 attempts every half second anywhere in that area
+for 10 s after joining, changing world or a jump of more than 64 blocks (user's choice). Every bird is placed over a
+real chunk; birds are removed past the render distance or over a missing chunk (B2, B3; `ageTicks` gone). Biome at the
+spawn point (B5). Environment multiplier applied once, in the species pick, where its missing share means "no bird"
+(frequency only, user's choice; B6). 48 / 128 kept; the six cell/window/border options removed (user's choices).
 
 ### Phase 7 — Rendering — status: todo
 

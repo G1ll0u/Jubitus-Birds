@@ -1,12 +1,13 @@
 package com.jubitus.birds.species;
 
 import com.jubitus.birds.environment.BirdEnvironment;
-import com.jubitus.birds.spawn.BirdSpawnController;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeManager;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 public class BirdSpeciesRegistry {
 
@@ -66,48 +67,36 @@ public class BirdSpeciesRegistry {
         return true;
     }
 
-    public static BirdSpecies pickForBiomeWithContext(net.minecraft.world.World world,
-                                                      Biome biome,
-                                                      Random rng,
-                                                      boolean isDay,
-                                                      BirdSpawnController controller,
-                                                      long nowTick) {
+    /**
+     * Weighted pick among the species allowed in this biome. The environment multiplier scales each weight once;
+     * when it lowers the total (rain, night) the missing share means "no bird this time", so it lowers the frequency.
+     */
+    public static BirdSpecies pick(World world, Biome biome, Random rng, boolean isDay, Predicate<BirdSpecies> available) {
         if (biome == null) return null;
 
-        java.util.List<BirdSpecies> allowed = new java.util.ArrayList<>();
-        java.util.List<Double> weights = new java.util.ArrayList<>();
-        double totalW = 0.0;
+        List<BirdSpecies> candidates = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        double base = 0.0;
+        double total = 0.0;
 
         for (BirdSpecies s : BY_NAME.values()) {
-            if (s == null || !s.enabled) continue;
-            if (!isBiomeAllowed(s, biome)) continue;
-
+            if (!s.enabled || !isBiomeAllowed(s, biome)) continue;
             double w = s.profile(isDay).spawning.weight;
             if (w <= 0) continue;
-
-            // NEW: day/night + weather + time-of-day realism multiplier
-            double envMul = BirdEnvironment.spawnMultiplier(world, s, isDay);
-            w *= envMul;
-
-            if (w <= 0.0001) continue;
-
-            // NEW: density controller gating (cooldown + per-species cap + global budget)
-            if (controller != null && !controller.canStartSpeciesSpawn(s, nowTick)) continue;
-
-            allowed.add(s);
-            weights.add(w);
-            totalW += w;
+            base += w;
+            if (!available.test(s)) continue;
+            double effective = w * BirdEnvironment.spawnMultiplier(world, s, isDay);
+            if (effective <= 0) continue;
+            candidates.add(s);
+            weights.add(effective);
+            total += effective;
         }
 
-        if (allowed.isEmpty()) return null;
-
-        double roll = rng.nextDouble() * totalW;
-        for (int i = 0; i < allowed.size(); i++) {
+        double roll = rng.nextDouble() * Math.max(base, total);
+        for (int i = 0; i < candidates.size(); i++) {
             roll -= weights.get(i);
-            if (roll <= 0) return allowed.get(i);
+            if (roll < 0) return candidates.get(i);
         }
-        return allowed.get(allowed.size() - 1);
+        return null;
     }
-
-
 }

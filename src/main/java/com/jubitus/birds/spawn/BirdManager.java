@@ -12,6 +12,7 @@ import com.jubitus.birds.flight.SpatialHash;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -21,6 +22,10 @@ import java.util.*;
 
 public class BirdManager {
 
+    private static final int FILL_TICKS = 200;
+    private static final double TELEPORT_DISTANCE = 64.0;
+    private static final int FILL_ATTEMPTS = 6;
+
     public static BirdManager INSTANCE;
 
     private final Map<Long, ClientBird> birdsById = new HashMap<>();
@@ -28,9 +33,16 @@ public class BirdManager {
     private final Map<Long, Flock> flocksById = new HashMap<>();
     private final SpatialHash spatial = new SpatialHash(24);
 
+    private final BirdSpawner spawner = new BirdSpawner();
+
     private WorldClient currentWorld;
     private Terrain terrain;
     private int nextRuntimeEntityId = -100000;
+    private Vec3d lastPlayerPos;
+    /** Until this tick the whole loaded area is filled, not only its edge: just after joining, changing dimension or teleporting. */
+    private long fillUntilTick;
+    /** Own counter: the client's world time follows server time packets and can skip values. */
+    private long ticks;
 
     public BirdManager() {
         INSTANCE = this;
@@ -64,19 +76,25 @@ public class BirdManager {
             return;
         }
 
+        long now = ++ticks;
+        Vec3d playerPos = player.getPositionVector();
         if (currentWorld != worldClient) {
             clearAllBirds();
             currentWorld = worldClient;
+            fillUntilTick = now + FILL_TICKS;
+        } else if (lastPlayerPos != null && playerPos.squareDistanceTo(lastPlayerPos) > TELEPORT_DISTANCE * TELEPORT_DISTANCE) {
+            fillUntilTick = now + FILL_TICKS;
         }
+        lastPlayerPos = playerPos;
 
         BirdSoundSystem.tickCleanup();
         terrainFor(worldClient).clear();
 
-        purgeDeadAndFar(worldClient, player);
+        purgeDeadAndOutside(worldClient, player);
         rebuildSpatial();
         tickFlocks(worldClient);
         cleanupFlocks();
-        spawnMore(worldClient, player);
+        spawnMore(worldClient, player, now);
 
         BirdSoundSystem.tickCleanup();
     }
@@ -100,33 +118,18 @@ public class BirdManager {
         spawnController.resetAllCooldowns();
     }
 
-    private void purgeDeadAndFar(WorldClient world, EntityPlayer player) {
-        if (birdsById.isEmpty()) return;
+    /** Removes dead birds and birds past the render distance or over a chunk the client does not have. */
+    private void purgeDeadAndOutside(WorldClient world, EntityPlayer player) {
+        double maxDist = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16.0 + 16.0;
+        double maxDist2 = maxDist * maxDist;
 
-        int viewChunks = Minecraft.getMinecraft().gameSettings.renderDistanceChunks;
-        double viewBorder = viewChunks * 16.0;
-        double despawnDist = viewBorder + BirdConfig.despawnBorderBuffer;
-        double despawnDist2 = despawnDist * despawnDist;
-
-        Vec3d cam = new Vec3d(player.posX, player.posY + player.getEyeHeight(), player.posZ);
-
-        Iterator<Map.Entry<Long, ClientBird>> it = birdsById.entrySet().iterator();
+        Iterator<ClientBird> it = birdsById.values().iterator();
         while (it.hasNext()) {
-            ClientBird bird = it.next().getValue();
-            if (bird == null) {
-                it.remove();
-                continue;
-            }
-
-            if (bird.isDead || bird.world != world) {
-                BirdSoundSystem.stopForBird(bird.getId());
-                world.removeEntityFromWorld(bird.getEntityId());
-                it.remove();
-                continue;
-            }
-
-            double d2 = bird.flight.pos.squareDistanceTo(cam);
-            if (bird.ageTicks > 60 && d2 > despawnDist2) {
+            ClientBird bird = it.next();
+            Vec3d p = bird.flight.pos;
+            double dx = p.x - player.posX, dz = p.z - player.posZ;
+            boolean outside = dx * dx + dz * dz > maxDist2 || !world.isBlockLoaded(new BlockPos(p), false);
+            if (bird.isDead || bird.world != world || outside) {
                 BirdSoundSystem.stopForBird(bird.getId());
                 world.removeEntityFromWorld(bird.getEntityId());
                 bird.setDead();
@@ -174,56 +177,22 @@ public class BirdManager {
         flocksById.keySet().removeIf(id -> !used.contains(id));
     }
 
-    private void spawnMore(WorldClient world, EntityPlayer player) {
-        int hardCap = BirdConfig.maxBirdsAroundPlayer;
-        if (hardCap <= 0) return;
-        if (birdsById.size() >= hardCap) return;
+    /** Fill: up to FILL_ATTEMPTS attempts every half second; otherwise one attempt per second, near the edge. */
+    private void spawnMore(WorldClient world, EntityPlayer player, long now) {
+        boolean fill = now < fillUntilTick;
+        if (now % (fill ? 10 : 20) != 0) return;
 
-        long now = world.getTotalWorldTime();
-
-        spawnController.beginTick(
-                world,
-                player,
-                birdsById,
-                now,
-                BirdConfig.softTargetBirdsAroundPlayer,
-                BirdConfig.maxBirdsAroundPlayer
-        );
-
-        long worldSeed = world.getSeed();
-        int dim = world.provider.getDimension();
-        long window = now / BirdConfig.spawnTimeWindowTicks;
-
-        int cell = BirdConfig.spawnCellSize;
-        int px = (int) Math.floor(player.posX);
-        int pz = (int) Math.floor(player.posZ);
-        int cellX = Math.floorDiv(px, cell);
-        int cellZ = Math.floorDiv(pz, cell);
-
-        int radiusCells = BirdConfig.spawnRadiusCells;
-
-        FlockSpawner.SpawnResult sr = FlockSpawner.spawnForCells(
-                world,
-                player,
-                worldSeed,
-                dim,
-                window,
-                cellX,
-                cellZ,
-                radiusCells,
-                spawnController
-        );
-
-        flocksById.putAll(sr.flocks);
-
-        for (ClientBird bird : sr.birds) {
-            if (bird == null) continue;
-            if (birdsById.containsKey(bird.getId())) continue;
-            if (birdsById.size() >= hardCap) break;
-            addBirdToWorld(world, bird);
+        spawnController.begin(birdsById.values(), now, BirdConfig.softTargetBirdsAroundPlayer, BirdConfig.maxBirdsAroundPlayer);
+        int viewChunks = Minecraft.getMinecraft().gameSettings.renderDistanceChunks;
+        Terrain t = terrainFor(world);
+        List<ClientBird> born = new ArrayList<>();
+        int attempts = fill ? FILL_ATTEMPTS : 1;
+        for (int i = 0; i < attempts; i++) {
+            if (!spawnController.allowAttempt(spawner.rng())) break;
+            spawner.attempt(world, t, player.posX, player.posZ, viewChunks, fill, spawnController, born, flocksById);
         }
+        for (ClientBird bird : born) addBirdToWorld(world, bird);
     }
-
 
     private void addBirdToWorld(WorldClient world, ClientBird bird) {
         int runtimeId = nextRuntimeEntityId--;
